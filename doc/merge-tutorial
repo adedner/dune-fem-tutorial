@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -ne 1 ]]; then
+  echo "Usage: $0 PATH_TO_DUNE_FEM_TUTORIAL_BUILDDIR" >&2
+  exit 2
+fi
+
+doc_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+old_archive="${doc_dir}/tutorial.tar.gz"
+new_archive="$(cd -- "$1" && pwd)/tutorial.tar.gz"
+
+if [[ ! -f "$old_archive" ]]; then
+  echo "Existing archive not found: $old_archive" >&2
+  exit 1
+fi
+
+if [[ ! -f "$new_archive" ]]; then
+  echo "New archive not found: $new_archive" >&2
+  exit 1
+fi
+
+tmp_dir="$(mktemp -d)"
+trap 'rm -rf "$tmp_dir"' EXIT
+
+mkdir "$tmp_dir/merged"
+tar -xzf "$old_archive" -C "$tmp_dir/merged"
+tar -xzf "$new_archive" -C "$tmp_dir/merged"
+
+# Create the replacement beside the existing archive, then rename it into place.
+tar -czf "$tmp_dir/tutorial.tar.gz" -C "$tmp_dir/merged" .
+mv "$tmp_dir/tutorial.tar.gz" "${old_archive}.new"
+mv "${old_archive}.new" "$old_archive"
+
+echo "Merged artifacts into $old_archive"
