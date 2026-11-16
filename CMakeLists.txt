@@ -14,6 +14,13 @@ include(DuneMacros)
 dune_project()
 dune_enable_all_packages()
 
+set(DUNE_PYTHONBINDINGS_REQUIRED TRUE)
+
+dune_python_configure_bindings(
+  PATH "."
+)
+# include(DuneDoc)
+
 add_subdirectory("doc")
 
 finalize_dune_project()
