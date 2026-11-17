@@ -29,12 +29,12 @@ add_custom_target(stage-tutorial-artifacts
 
 if(NOT DEFINED dune-fem-tutorial_DIR OR
    "${dune-fem-tutorial_DIR}" STREQUAL "")
-   set(HAVE_tutorial TRUE)
+   set(HAVE_tutorial FALSE)
   message(WARNING
     "dune-fem-tutorial_DIR is not set; configure dune-fem-doc with "
     "the dune-fem-tutorial build directory")
 else()
-   set(HAVE_tutorial FALSE)
+   set(HAVE_tutorial TRUE)
 endif()
 
 if(HAVE_tutorial)
