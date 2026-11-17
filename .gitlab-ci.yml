@@ -14,12 +14,19 @@ generate-tutorial-artifacts:
     TUTORIAL_DIR: "dune-fem-tutorial"
 
   before_script:
-    - . /duneci/bin/duneci-init-job
-    - python3 -m venv .venv
-    - . .venv/bin/activate
-    - python -m pip install --upgrade pip
-    - python -m pip install dune-fem dune-fem-dg dune-vem landlab dune-mmesh
-    - python -m pip install petsc4py
+    - export TORTURE_TESTS=off
+    - python3 -m venv /duneci/modules/dune-env
+    - source /duneci/modules/dune-env/bin/activate
+    - source /duneci/bin/duneci-init-job
+    - duneci-install-module https://gitlab.dune-project.org/core/dune-common.git
+    - duneci-install-module https://gitlab.dune-project.org/core/dune-geometry.git
+    - duneci-install-module https://gitlab.dune-project.org/core/dune-grid.git
+    - duneci-install-module https://gitlab.dune-project.org/core/dune-istl.git
+    - duneci-install-module https://gitlab.dune-project.org/core/dune-localfunctions.git
+    - duneci-install-module https://gitlab.dune-project.org/extensions/dune-alugrid.git
+    - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem.git
+    - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-dg.git
+    - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-vem.git
 
   script:
     - |
