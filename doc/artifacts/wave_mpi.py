@@ -70,6 +70,7 @@ while t <= T:
     phi.axpy(-dt/2, p)
 
     if t > nextSaveTime-dt/4:
+        print(t)
         # vtk()
         nextSaveTime += saveInterval
         # check for instabilities
@@ -81,4 +82,4 @@ while t <= T:
 # vtk()
 fig = plt.figure(figsize=(10,10))
 p.plot(gridLines=None, clim=[-0.25,0.25], figure=fig)
-fig.savefig(f"wave_mpi{dune.common.comm.rank}.png", dpi=150, bbox_inches="tight")
+fig.savefig(f"wave_mpi{dune.common.comm.rank}.png", dpi=150)

@@ -258,7 +258,7 @@ def plot(count,u_h):
     else:
         fig = plt.figure(figsize=(10,10))
         u_h[0].plot(**plotArgs, figure=fig)
-        fig.savefig(f"crystal{rank}{size}_{count}.png", dpi=150, bbox_inches="tight")
+        fig.savefig(f"crystal{rank}{size}_{count}.png", dpi=150)
         plt.close(fig)
     vtk()
 
