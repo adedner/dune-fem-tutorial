@@ -1,18 +1,64 @@
 #!/usr/bin/env python3
 """Copy selected tutorial artifacts from a build tree into a source tree."""
 
-import subprocess
 import argparse
+import base64
 import glob
+import json
+import os
 import shutil
+import subprocess
 import sys
+
+from io import BytesIO
+from PIL import Image
 from pathlib import Path
 
-def strip_notebook(path: Path) -> None:
-    subprocess.run(
-        ["nbstripout", "--keep-output", str(path)],
-        check=True,
-    )
+def normalize_notebook_pngs(path: Path) -> None:
+    with path.open(encoding="utf-8") as f:
+        notebook = json.load(f)
+
+    changed = False
+    for cell in notebook.get("cells", []):
+        for output in cell.get("outputs", []):
+            data = output.get("data", {})
+            png = data.get("image/png")
+            if not png:
+                continue
+
+            encoded = "".join(png) if isinstance(png, list) else png
+            image_bytes = base64.b64decode(encoded)
+
+            with Image.open(BytesIO(image_bytes)) as image:
+                buffer = BytesIO()
+                image.save(buffer, format="PNG", optimize=False)
+
+            data["image/png"] = base64.b64encode(buffer.getvalue()).decode("ascii")
+            changed = True
+
+    if changed:
+        with path.open("w", encoding="utf-8") as f:
+            json.dump(notebook, f, indent=1, ensure_ascii=False)
+            f.write("\n")
+
+def normalize(path: Path) -> None:
+    suffix = path.suffix.lower()
+
+    if suffix == ".ipynb":
+        subprocess.run(
+            ["nbstripout", "--keep-output", str(path)],
+            check=True,
+        )
+        normalize_notebook_pngs(path)
+
+    elif suffix == ".png":
+        temp = path.with_name(path.name + ".tmp")
+        try:
+            with Image.open(path) as image:
+                image.save(temp, format="PNG", optimize=False)
+            os.replace(temp, path)
+        finally:
+            temp.unlink(missing_ok=True)
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -52,14 +98,14 @@ def main() -> int:
 
             if src.is_dir():
                 shutil.copytree(src, dst, dirs_exist_ok=True)
-                for notebook in dst.rglob("*.ipynb"):
-                    strip_notebook(notebook)
+                for f in dst.rglob("*"):
+                    if f.is_file():
+                        normalize(f)
                 print(f"Copied directory {relative_match}")
             elif src.is_file():
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(src, dst)
-                if dst.suffix == ".ipynb":
-                    strip_notebook(dst)
+                normalize(dst)
                 print(f"Copied {relative_match}")
 
     if missing:
