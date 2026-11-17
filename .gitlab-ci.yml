@@ -1,0 +1,56 @@
+stages:
+  - generate
+
+generate-tutorial-artifacts:
+  stage: generate
+  image: registry.dune-project.org/docker/ci/debian:11
+  tags: [duneci]
+  when: manual
+  allow_failure: true
+
+  variables:
+    TUTORIAL_REPO: "https://gitlab.dune-project.org/core/dune-fem-tutorial.git"
+    TUTORIAL_DIR: "dune-fem-tutorial"
+
+  before_script:
+    - . /duneci/bin/duneci-init-job
+    - python3 -m venv .venv
+    - . .venv/bin/activate
+    - python -m pip install --upgrade pip
+    - python -m pip install dune-fem dune-fem-dg dune-vem landlab dune-mmesh
+    - python -m pip install petsc4py
+
+  script:
+    - |
+      if [ -z "${CI_COMMIT_BRANCH:-}" ]; then
+        echo "Run this job from a branch pipeline so the MR target is known."
+        exit 1
+      fi
+    - BRANCH="tutorial-artifacts-$(date -u +%Y%m%d-%H%M%S)"
+    - git switch -c "$BRANCH"
+    - git clone "$TUTORIAL_REPO" "$TUTORIAL_DIR"
+    - dunecontrol all
+
+    - cmake --build "$TUTORIAL_DIR/build-cmake" --target tutorial -- -k
+    - cmake --build build-cmake --target merge_tutorial
+
+    # Commit only generated artifacts, then push a new branch and open an MR which is set to automerge
+    - git add doc/artifacts
+    - |
+      if git diff --cached --quiet; then
+        echo "No artifact changes to commit."
+        exit 0
+      fi
+    - git commit -m "Update tutorial artifacts"
+
+    - |
+      git push \
+        -u \
+        -o merge_request.create \
+        -o "merge_request.target=${CI_COMMIT_BRANCH}" \
+        -o merge_request.auto_merge \
+        -o merge_request.remove_source_branch \
+        "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" \
+        "HEAD:${BRANCH}"
+
+#  Settings → CI/CD → Job token permissions → Allow Git push requests to the repository in dune-fem-doc
