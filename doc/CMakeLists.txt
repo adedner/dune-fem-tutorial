@@ -65,7 +65,7 @@ if(HAVE_tutorial)
 
   set(TUTORIAL_ARTIFACTS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/artifacts")
 
-  add_custom_target(copy-tutorial-artifacts
+  add_custom_target(merge-tutorial
     COMMAND "${Python3_EXECUTABLE}"
             "${COPY_TUTORIAL_SCRIPT}"
             --source "${dune-fem-tutorial_DIR}/demos"
@@ -74,8 +74,10 @@ if(HAVE_tutorial)
     VERBATIM
   )
 
-  # Populate doc/artifacts before staging its contents into bdir/doc.
-  add_dependencies(stage-tutorial-artifacts copy-tutorial-artifacts)
+  # Populate doc/artifacts before staging its contents into bdir/doc
+  # So with this line `make doc` automatically updates the artifacts from
+  # dune-fem-tutorial
+  add_dependencies(stage-tutorial-artifacts merge-tutorial)
 
 endif()
 

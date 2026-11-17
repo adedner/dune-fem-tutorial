@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
 """Copy selected tutorial artifacts from a build tree into a source tree."""
 
+import subprocess
 import argparse
 import glob
 import shutil
 import sys
 from pathlib import Path
+
+def strip_notebook(path: Path) -> None:
+    subprocess.run(
+        ["nbstripout", "--keep-output", str(path)],
+        check=True,
+    )
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -45,10 +52,14 @@ def main() -> int:
 
             if src.is_dir():
                 shutil.copytree(src, dst, dirs_exist_ok=True)
+                for notebook in dst.rglob("*.ipynb"):
+                    strip_notebook(notebook)
                 print(f"Copied directory {relative_match}")
             elif src.is_file():
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(src, dst)
+                if dst.suffix == ".ipynb":
+                    strip_notebook(dst)
                 print(f"Copied {relative_match}")
 
     if missing:
