@@ -43,7 +43,7 @@ generate-tutorial-artifacts:
     - git switch -c "$BRANCH"
   
     - cd /duneci/modules/dune-geometry
-    - /duneci/modules/dune-common/dunecontrol all
+    - /duneci/modules/dune-common/bin/dunecontrol all
 
     - read -r -a targets <<< "${TUTORIAL_TARGETS:-tutorial}"
 
