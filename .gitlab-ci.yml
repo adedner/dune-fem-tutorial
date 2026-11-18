@@ -1,19 +1,6 @@
 stages:
   - generate
 
-workflow:
-  rules:
-    # Manually started: always create the pipeline.
-    - if: '$CI_PIPELINE_SOURCE == "web"'
-
-    # API started: always create the pipeline.
-    - if: '$CI_PIPELINE_SOURCE == "api"'
-
-    # Upstream trigger: only create a pipeline if targets exist.
-    - if: '$CI_PIPELINE_SOURCE == "pipeline" && $TARGETS != ""'
-
-    - when: never
-
 generate-tutorial-artifacts:
   stage: generate
   image: registry.dune-project.org/docker/ci/ubuntu:26.04
