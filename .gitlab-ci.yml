@@ -19,16 +19,11 @@ generate-tutorial-artifacts:
     - python3 -m venv --system-site-packages /duneci/modules/dune-env
     - source /duneci/modules/dune-env/bin/activate
     - pip list
-    - python -m pip config debug
-    - env | grep -iE '^(PIP_|HTTP_PROXY=|HTTPS_PROXY=|ALL_PROXY=)'
-    - echo "$PIP_INDEX_URL, $PIP_EXTRA_INDEX_URL"
     - |
-      pip install \
+      python -m pip install -vv \
         --index-url "https://gitlab.dune-project.org/api/v4/projects/541/packages/pypi/simple" \
         --extra-index-url "https://gitlab.dune-project.org/api/v4/projects/133/packages/pypi/simple" \
-        --no-build-isolation \
-        --upgrade \
-        -r reqCI.txt    
+        --no-build-isolation --upgrade -r reqCI.txt        
     - duneci-install-module https://gitlab.dune-project.org/core/dune-common.git
     # - duneci-install-module https://gitlab.dune-project.org/core/dune-geometry.git
     # - duneci-install-module https://gitlab.dune-project.org/core/dune-grid.git
@@ -61,7 +56,10 @@ generate-tutorial-artifacts:
         exit 1
       fi
 
+    # make sure the correct python is used to build the notebooks
     - python -m pip show dune-common
+    - python -m pip install ipykernel
+    - python -m ipykernel install --user --name python3 --display-name "Python 3" --replace
 
     - cmake --build "/duneci/modules/dune-fem-tutorial/build-cmake" --target "${targets[@]}" -- -k
 
