@@ -48,9 +48,25 @@ and figures consistent between runs by using a fixed environment. This can
 reduce differences caused by settings such as fonts or the Matplotlib
 version.
 
+### Python Packages needed in the CI pipeline
+
+The Python packages needed to run the tutorial scripts and the webpages have to be
+uploaded to the package registry of this project. The current list used in stored in
+`reqCI.txt`. Currently versions used for the two ubuntu images (24.04 and 26.04) have
+been uploaded. To upload packages suitable for another image use
+
+```
+IMAGE=ubuntu:26.04 GITLAB_TOKEN=... ./rebuild-packages.sh
+```
+The token should at least have registry write access. This will download a
+compatible set of Python packages suitable for the Python version from the
+ubuntu:26.04 container and upload those to the registry using the provided
+token.
+
 ## Required Python Packages
+
 Check `dune.modules` for updates but at the time of writing the following
-packages were required:
+packages were required to build the webpages and handle the artifacts:
 
 ```
 sphinx nbsphinx sphinx-autobuild sphinx_rtd_theme sphinxcontrib-bibtex nbstripout

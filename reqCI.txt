@@ -14,7 +14,8 @@ nbstripout
 numpy
 packaging
 pandas
-petsc4py
+petsc==3.26.1
+petsc4py==3.26.1
 pip
 portalocker
 pygmsh
@@ -24,4 +25,3 @@ sphinx
 sphinx-autobuild
 sphinx_rtd_theme
 sphinxcontrib-bibtex
-triangle
