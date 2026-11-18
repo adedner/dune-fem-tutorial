@@ -10,14 +10,15 @@ generate-tutorial-artifacts:
     - when: never
 
   variables:
-    TUTORIAL_REPO: "https://gitlab.dune-project.org/core/dune-fem-tutorial.git"
-    TUTORIAL_DIR: "dune-fem-tutorial"
+    TUTORIAL_TARGETS: "tutorial"
+    DUNE_CONTROL_PATH: /duneci/modules:$CI_PROJECT_DIR
+    DUNECI_TEST_INSTALL: "1"
 
   before_script:
     - export TORTURE_TESTS=off
+    - source /duneci/bin/duneci-init-job
     - python3 -m venv /duneci/modules/dune-env
     - source /duneci/modules/dune-env/bin/activate
-    - source /duneci/bin/duneci-init-job
     - duneci-install-module https://gitlab.dune-project.org/core/dune-common.git
     - duneci-install-module https://gitlab.dune-project.org/core/dune-geometry.git
     - duneci-install-module https://gitlab.dune-project.org/core/dune-grid.git
@@ -27,19 +28,33 @@ generate-tutorial-artifacts:
     - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem.git
     - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-dg.git
     - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-vem.git
+    - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-tutorial.git
 
   script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+
     - |
       if [ -z "${CI_COMMIT_BRANCH:-}" ]; then
         echo "Run this job from a branch pipeline so the MR target is known."
         exit 1
       fi
+
     - BRANCH="tutorial-artifacts-$(date -u +%Y%m%d-%H%M%S)"
     - git switch -c "$BRANCH"
-    - git clone "$TUTORIAL_REPO" "$TUTORIAL_DIR"
-    - dunecontrol all
+  
+    - cd /duneci/modules/dune-geometry
+    - /duneci/modules/dune-common/dunecontrol all
 
-    - cmake --build "$TUTORIAL_DIR/build-cmake" --target tutorial -- -k
+    - read -r -a targets <<< "${TUTORIAL_TARGETS:-tutorial}"
+
+    - |
+      if [ "${#targets[@]}" -eq 0 ]; then
+        echo "TUTORIAL_TARGETS must contain at least one target."
+        exit 1
+      fi
+
+    - cmake --build "$TUTORIAL_DIR/build-cmake" --target "${targets[@]}" -- -k
+
     - cmake --build build-cmake --target merge_tutorial
 
     # Commit only generated artifacts, then push a new branch and open an MR which is set to automerge
