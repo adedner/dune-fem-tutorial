@@ -19,6 +19,9 @@ generate-tutorial-artifacts:
     - python3 -m venv --system-site-packages /duneci/modules/dune-env
     - source /duneci/modules/dune-env/bin/activate
     - pip list
+    - python -m pip config debug
+    - env | grep -iE '^(PIP_|HTTP_PROXY=|HTTPS_PROXY=|ALL_PROXY=)'
+    - echo "$PIP_INDEX_URL, $PIP_EXTRA_INDEX_URL"
     - |
       pip install \
         --index-url "https://gitlab.dune-project.org/api/v4/projects/541/packages/pypi/simple" \
@@ -26,7 +29,6 @@ generate-tutorial-artifacts:
         --no-build-isolation \
         --upgrade \
         -r reqCI.txt    
-    - pip list
     - duneci-install-module https://gitlab.dune-project.org/core/dune-common.git
     # - duneci-install-module https://gitlab.dune-project.org/core/dune-geometry.git
     # - duneci-install-module https://gitlab.dune-project.org/core/dune-grid.git
@@ -36,7 +38,7 @@ generate-tutorial-artifacts:
     # - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem.git
     # - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-dg.git
     # - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-vem.git
-    # - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-tutorial.git
+    - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-tutorial.git
     - pip list
 
   script:
@@ -51,9 +53,6 @@ generate-tutorial-artifacts:
     - BRANCH="tutorial-artifacts-$(date -u +%Y%m%d-%H%M%S)"
     - git switch -c "$BRANCH"
   
-    # dunecontrol is being called by duneci-install-module
-    # - /duneci/modules/dune-common/bin/dunecontrol all
-
     - read -r -a targets <<< "$TARGETS"
 
     - |
@@ -62,14 +61,6 @@ generate-tutorial-artifacts:
         exit 1
       fi
 
-    - which python
-    - pip list
-    - python -m pip show dune-common
-
-    - source /duneci/modules/dune-env/bin/activate
-
-    - which python
-    - pip list
     - python -m pip show dune-common
 
     - cmake --build "/duneci/modules/dune-fem-tutorial/build-cmake" --target "${targets[@]}" -- -k
