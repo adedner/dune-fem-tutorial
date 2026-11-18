@@ -97,6 +97,16 @@ generate-tutorial-artifacts:
 
     - cmake --build "/duneci/modules/dune-fem-tutorial/build-cmake" --target "${targets[@]}" -- -k
 
+    - |
+      echo "Current user:"
+      id
+      echo "Artifact directory:"
+      ls -ld doc/artifacts
+      echo "Destination file:"
+      ls -ln doc/artifacts/crystal.py
+      echo "Source file:"
+      ls -ln /duneci/modules/dune-fem-tutorial/build-cmake/demos/crystal.py
+
     - cmake --build build-cmake --target merge-tutorial
 
     # Commit only generated artifacts, then push a new branch and open an MR which is set to automerge

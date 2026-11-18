@@ -104,7 +104,7 @@ def main() -> int:
                 print(f"Copied directory {relative_match}")
             elif src.is_file():
                 dst.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(src, dst)
+                shutil.copyfile(src, dst)
                 normalize(dst)
                 print(f"Copied {relative_match}")
 
