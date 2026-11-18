@@ -53,6 +53,10 @@ generate-tutorial-artifacts:
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
 
     - |
+      echo "Pipeline source: $CI_PIPELINE_SOURCE"
+      echo "TARGETS: '${TARGETS-unset}'"
+
+    - |
       if [ -z "${CI_COMMIT_BRANCH:-}" ]; then
         echo "Run this job from a branch pipeline so the MR target is known."
         exit 1
