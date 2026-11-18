@@ -25,14 +25,14 @@ generate-tutorial-artifacts:
         --extra-index-url "https://gitlab.dune-project.org/api/v4/projects/133/packages/pypi/simple" \
         --no-build-isolation --upgrade -r reqCI.txt        
     - duneci-install-module https://gitlab.dune-project.org/core/dune-common.git
-    # - duneci-install-module https://gitlab.dune-project.org/core/dune-geometry.git
-    # - duneci-install-module https://gitlab.dune-project.org/core/dune-grid.git
-    # - duneci-install-module https://gitlab.dune-project.org/core/dune-istl.git
-    # - duneci-install-module https://gitlab.dune-project.org/core/dune-localfunctions.git
-    # - duneci-install-module https://gitlab.dune-project.org/extensions/dune-alugrid.git
-    # - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem.git
-    # - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-dg.git
-    # - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-vem.git
+    - duneci-install-module https://gitlab.dune-project.org/core/dune-geometry.git
+    - duneci-install-module https://gitlab.dune-project.org/core/dune-grid.git
+    - duneci-install-module https://gitlab.dune-project.org/core/dune-istl.git
+    - duneci-install-module https://gitlab.dune-project.org/core/dune-localfunctions.git
+    - duneci-install-module https://gitlab.dune-project.org/extensions/dune-alugrid.git
+    - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem.git
+    - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-dg.git
+    - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-vem.git
     - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-tutorial.git
     - pip list
 
@@ -59,9 +59,27 @@ generate-tutorial-artifacts:
     - python -m pip show dune-common
 
     # make sure the correct python is used to build the notebooks
-    - jupyter kernelspec uninstall --user --name python3
     - python -m ipykernel install --user --name python3 --display-name "Python 3"
+    - jupyter kernelspec list
 
+    - |
+      DUNECONTROL=dunecontrol
+      if [[ -x bin/dunecontrol ]]; then
+        DUNECONTROL=bin/dunecontrol
+      elif [[ -x $CI_PROJECT_DIR/modules/bin/dunecontrol ]]; then
+        DUNECONTROL=$CI_PROJECT_DIR/modules/bin/dunecontrol
+      fi
+    - |
+      parallel_opts=
+      if [[ -v DUNECI_PARALLEL ]]; then
+        echo "Parallel run with ${DUNECI_PARALLEL} processes"
+        parallel_opts="-j${DUNECI_PARALLEL}"
+      fi
+    - export OMPI_MCA_rmaps_base_oversubscribe=1
+    - export OMPI_MCA_mpi_yield_when_idle=1
+    - export OMPI_MCA_btl_base_warn_component_unused=0
+
+    - ${DUNECONTROL} --current all
 
     - cmake --build "/duneci/modules/dune-fem-tutorial/build-cmake" --target "${targets[@]}" -- -k
 
