@@ -42,10 +42,10 @@ generate-tutorial-artifacts:
     - BRANCH="tutorial-artifacts-$(date -u +%Y%m%d-%H%M%S)"
     - git switch -c "$BRANCH"
   
-    - cd /duneci/modules/dune-geometry
     - /duneci/modules/dune-common/bin/dunecontrol all
 
     - read -r -a targets <<< "${TUTORIAL_TARGETS:-tutorial}"
+    - read -r -a targets <<< "$TUTORIAL_TARGETS"
 
     - |
       if [ "${#targets[@]}" -eq 0 ]; then
