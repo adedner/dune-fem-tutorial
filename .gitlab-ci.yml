@@ -28,15 +28,16 @@ generate-tutorial-artifacts:
         -r reqCI.txt    
     - pip list
     - duneci-install-module https://gitlab.dune-project.org/core/dune-common.git
-    - duneci-install-module https://gitlab.dune-project.org/core/dune-geometry.git
-    - duneci-install-module https://gitlab.dune-project.org/core/dune-grid.git
-    - duneci-install-module https://gitlab.dune-project.org/core/dune-istl.git
-    - duneci-install-module https://gitlab.dune-project.org/core/dune-localfunctions.git
-    - duneci-install-module https://gitlab.dune-project.org/extensions/dune-alugrid.git
-    - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem.git
-    - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-dg.git
-    - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-vem.git
-    - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-tutorial.git
+    # - duneci-install-module https://gitlab.dune-project.org/core/dune-geometry.git
+    # - duneci-install-module https://gitlab.dune-project.org/core/dune-grid.git
+    # - duneci-install-module https://gitlab.dune-project.org/core/dune-istl.git
+    # - duneci-install-module https://gitlab.dune-project.org/core/dune-localfunctions.git
+    # - duneci-install-module https://gitlab.dune-project.org/extensions/dune-alugrid.git
+    # - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem.git
+    # - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-dg.git
+    # - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-vem.git
+    # - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-tutorial.git
+    - pip list
 
   script:
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
@@ -60,6 +61,16 @@ generate-tutorial-artifacts:
         echo "TARGETS must contain at least one target."
         exit 1
       fi
+
+    - which python
+    - pip list
+    - python -m pip show dune-common
+
+    - source /duneci/modules/dune-env/bin/activate
+
+    - which python
+    - pip list
+    - python -m pip show dune-common
 
     - cmake --build "/duneci/modules/dune-fem-tutorial/build-cmake" --target "${targets[@]}" -- -k
 
