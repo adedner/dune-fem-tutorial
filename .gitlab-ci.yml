@@ -23,6 +23,7 @@ generate-tutorial-artifacts:
     - source /duneci/bin/duneci-init-job
     - python3 -m venv --system-site-packages /duneci/modules/dune-env
     - source /duneci/modules/dune-env/bin/activate
+    - python --version
     - pip list
     - |
       python -m pip install -vv \
