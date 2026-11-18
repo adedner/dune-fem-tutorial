@@ -56,10 +56,12 @@ generate-tutorial-artifacts:
         exit 1
       fi
 
-    # make sure the correct python is used to build the notebooks
     - python -m pip show dune-common
-    - python -m pip install ipykernel
-    - python -m ipykernel install --user --name python3 --display-name "Python 3" --replace
+
+    # make sure the correct python is used to build the notebooks
+    - jupyter kernelspec uninstall --user --name python3
+    - python -m ipykernel install --user --name python3 --display-name "Python 3"
+
 
     - cmake --build "/duneci/modules/dune-fem-tutorial/build-cmake" --target "${targets[@]}" -- -k
 
