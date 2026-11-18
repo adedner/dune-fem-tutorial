@@ -10,7 +10,7 @@ generate-tutorial-artifacts:
     - when: never
 
   variables:
-    TUTORIAL_TARGETS: "tutorial"
+    TARGETS: "tutorial"
     DUNE_CONTROL_PATH: /duneci/modules:$CI_PROJECT_DIR
     DUNECI_TEST_INSTALL: "1"
 
@@ -44,16 +44,15 @@ generate-tutorial-artifacts:
   
     - /duneci/modules/dune-common/bin/dunecontrol all
 
-    - read -r -a targets <<< "${TUTORIAL_TARGETS:-tutorial}"
-    - read -r -a targets <<< "$TUTORIAL_TARGETS"
+    - read -r -a targets <<< "$TARGETS"
 
     - |
       if [ "${#targets[@]}" -eq 0 ]; then
-        echo "TUTORIAL_TARGETS must contain at least one target."
+        echo "TARGETS must contain at least one target."
         exit 1
       fi
 
-    - cmake --build "$TUTORIAL_DIR/build-cmake" --target "${targets[@]}" -- -k
+    - cmake --build "/duneci/modules/dune-fem-tutorial/build-cmake" --target "${targets[@]}" -- -k
 
     - cmake --build build-cmake --target merge_tutorial
 
