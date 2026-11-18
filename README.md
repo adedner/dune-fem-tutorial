@@ -1,28 +1,56 @@
 # dune-fem-doc
 
-Repository to generate the tutorial webpages. The required notebooks and
-scripts are stored in `doc/artifacts`. Those files should not be edited
-here but generated in the `dune-fem-tutorial` repository. Details of the
-workflow are given there. High level `rst` files and setup options for
-sphinx are stored in `doc` directly and can be edited here.
+This repository generates the tutorial webpages. The required notebooks and
+scripts are stored in `doc/artifacts`; they should be generated in the
+`dune-fem-tutorial` repository rather than edited here. See that repository
+for details of the workflow.
 
-This module only depends on `dune-common` directly. After configuration
-`make doc` will generate the html pages. `dune-fem-tutorial` is a suggested
-dependency and must be found during configuration if new tutorial artifacts
-are to be used. If `dune-fem-tutorial` was found the additional target
-`merge-tutorial` is available. This will be called automatically when
-invoking `make doc`. So if `dune-fem-tutorial` is found `make doc` will
-automatically first merge the artifacts found there with the existing ones
-and build the webpages.
+The high-level reStructuredText (`.rst`) files and Sphinx configuration are
+stored directly in `doc` and can be edited here.
 
-**Note**: metadata is stripped after copying the artifacts from
-`dune-fem-tutorial` to `dune-fem-doc` to reduce differences between newly
-gnerated notebooks and their stored versions. This requires `nbstripout` to
-be available.
+This module directly depends only on `dune-common`. After configuration,
+`make doc` generates the HTML pages. `dune-fem-tutorial` is an optional
+dependency, but it must be found during configuration to use new tutorial
+artifacts. If it is found, the `merge-tutorial` target is available and is
+run automatically when building `doc`. It merges the artifacts found in
+`dune-fem-tutorial` with the existing artifacts before building the webpages.
+
+**Note:** Metadata is stripped after artifacts are copied from
+`dune-fem-tutorial` to `dune-fem-doc`, to reduce differences between newly
+generated notebooks and their stored versions. This requires `nbstripout`
+to be available.
+
+## Updating the artifacts on the remote repository
+
+Start a new pipeline from the GitLab web interface:
+
+<https://gitlab.dune-project.org/dune-fem/dune-fem-doc/-/pipelines/new>
+
+By default, the pipeline builds the full tutorial by running:
+
+```sh
+cmake --build dune-fem-tutorial/build-cmake --target tutorial
+```
+
+It then collects the generated artifacts and pushes them to a new branch.
+A merge request targeting the branch that started the pipeline is created
+and configured to auto-merge when the project’s merge requirements are met.
+
+To build only specific targets, set the TARGETS pipeline variable. For
+example:
+
+```
+TARGETS=crystal dune-corepy
+```
+
+**Note**: Generating artifacts through the pipeline helps keep the notebooks
+and figures consistent between runs by using a fixed environment. This can
+reduce differences caused by settings such as fonts or the Matplotlib
+version.
 
 ## Required Python Packages
 Check `dune.modules` for updates but at the time of writing the following
-packages were needed:
+packages were required:
 
 ```
 sphinx nbsphinx sphinx-autobuild sphinx_rtd_theme sphinxcontrib-bibtex nbstripout

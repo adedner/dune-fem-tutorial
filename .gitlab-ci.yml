@@ -66,6 +66,10 @@ generate-tutorial-artifacts:
     - python -m ipykernel install --user --name python3 --display-name "Python 3"
     - jupyter kernelspec list
 
+    - pvpython --version
+    - ldd "$(readlink -f /usr/bin/pvpython)" | grep -i expat 
+    - dpkg-query -W libexpat1
+
     - |
       DUNECONTROL=dunecontrol
       if [[ -x bin/dunecontrol ]]; then
