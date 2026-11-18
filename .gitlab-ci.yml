@@ -3,7 +3,7 @@ stages:
 
 generate-tutorial-artifacts:
   stage: generate
-  image: registry.dune-project.org/docker/ci/debian:11
+  image: registry.dune-project.org/docker/ci/ubuntu:24.04
   tags: [duneci]
   rules:
     - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api"'
