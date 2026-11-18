@@ -92,7 +92,7 @@ generate-tutorial-artifacts:
 
     - cmake --build "/duneci/modules/dune-fem-tutorial/build-cmake" --target "${targets[@]}" -- -k
 
-    - cmake --build build-cmake --target merge_tutorial
+    - cmake --build build-cmake --target merge-tutorial
 
     # Commit only generated artifacts, then push a new branch and open an MR which is set to automerge
     - git add doc/artifacts

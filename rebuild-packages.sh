@@ -68,6 +68,7 @@ for py in "${PYTHON_COMMANDS[@]}"; do
   rm -rf "$tmpdir/venv"
   "$py" -m venv "$tmpdir/venv"
   "$tmpdir/venv/bin/python" -m pip install --upgrade pip
+  # patchelf is needed to build the petsc wheel and is missing from the container
   "$tmpdir/venv/bin/python" -m pip install patchelf
 
   if [[ ! -x "$tmpdir/venv/bin/patchelf" ]]; then
