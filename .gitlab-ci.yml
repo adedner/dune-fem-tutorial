@@ -33,8 +33,9 @@ generate-tutorial-artifacts:
     DUNECI_PARALLEL:    "6"
 
   before_script:
-    - echo "Pipeline source: $CI_PIPELINE_SOURCE"
-    - echo "TARGETS: '${TARGETS-unset}'"
+    - |
+      echo "Pipeline source: $CI_PIPELINE_SOURCE"
+      echo "TARGETS: '${TARGETS-unset}'"
     - source /duneci/bin/duneci-init-job
     - python3 -m venv --system-site-packages /duneci/modules/dune-env
     - source /duneci/modules/dune-env/bin/activate
