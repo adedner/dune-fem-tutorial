@@ -70,7 +70,6 @@ while t <= T:
     phi.axpy(-dt/2, p)
 
     if t > nextSaveTime-dt/4:
-        print(t)
         # vtk()
         nextSaveTime += saveInterval
         # check for instabilities

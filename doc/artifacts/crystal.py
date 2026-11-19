@@ -8,7 +8,7 @@
 # This example uses
 # [dynamic grid refinement](gridviews_and_adaptivity.rst#Dynamic-Local-Grid-Refinement-and-Coarsening).
 #
-# Let us first set up the grid and the function space. We use the default DoF storage available in ``dune-fem`` - this can be changed for example to ``istl`` or ``petsc``.
+# We first set up the grid and the function space using the default DoF storage available in ``dune-fem`` - this can be changed for example to ``istl`` or ``petsc``.
 
 
 # %%
@@ -23,9 +23,9 @@ from dune.fem import GridMarker
 threading.use = max(4,threading.max) # use at most 4 threads
 
 # %% [markdown]
-# To be able use in a parallel run we want the png files written to be distinct
-# on each node so we obtain the mpi 'rank'. If this script is run in serial
-# then rank=0:
+# We might want to use this script in a parallel run, so we want the png files written to be distinct
+# on each node so we store the mpi 'rank' and number of processes used -
+# If this script is run in serial then `rank=0` and `size=1`:
 
 # %%
 from dune.common import comm
@@ -33,7 +33,7 @@ rank = comm.rank
 size = comm.size
 
 # %% [markdown]
-# Next we construct grids and spaces
+# We start by constructing the grids and spaces
 
 # %%
 order = 1
