@@ -7,10 +7,7 @@ code-spelling-check:
   image: registry.dune-project.org/docker/ci/ubuntu:26.04
 
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "push"'
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_PIPELINE_SOURCE == "web"'
-    - if: '$CI_PIPELINE_SOURCE == "pipeline"'
+    - when: always
 
   script:
     - codespell
