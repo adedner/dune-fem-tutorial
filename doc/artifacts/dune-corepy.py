@@ -1,5 +1,5 @@
 # %% [markdown]
-# # Overview
+# # Overview of the main concepts
 #
 # To facilitate rapid prototyping, the Dune Python bindings
 # provide Python classes for all the core interfaces of Dune. This makes
