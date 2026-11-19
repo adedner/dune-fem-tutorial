@@ -2,12 +2,9 @@ stages:
   - generate
 
 code-spelling-check:
-  tags: [duneci]
-  stage: .pre
+  stage: generate
   image: registry.dune-project.org/docker/ci/ubuntu:26.04
-
-  rules:
-    - when: always
+  tags: [duneci]
 
   script:
     - codespell
