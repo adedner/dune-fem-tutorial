@@ -45,7 +45,10 @@ generate-tutorial-artifacts:
     - pip list
 
   script:
-    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - |
+      git config --global --add safe.directory "$CI_PROJECT_DIR"
+      git config --local user.name "${UPSTREAM_USER_NAME:-$GITLAB_USER_NAME}"
+      git config --local user.email "${UPSTREAM_USER_EMAIL:-$GITLAB_USER_EMAIL}"
 
     - |
       if [ -z "${CI_COMMIT_BRANCH:-}" ]; then
@@ -114,7 +117,24 @@ generate-tutorial-artifacts:
         echo "No artifact changes to commit."
         exit 0
       fi
-    - git commit -m "Update tutorial artifacts"
+
+    - | 
+      COMMIT_MSG="Update tutorial artifacts"
+      if [ -n "${UPSTREAM_COMMIT:-}" ]; then
+        COMMIT_MSG="$COMMIT_MSG (source: $UPSTREAM_COMMIT)"
+      fi
+      git commit -m "$COMMIT_MSG"
+
+    - |
+      MR_DESCRIPTION="Automatically generated tutorial artifacts."
+
+      if [ -n "${UPSTREAM_COMMIT_URL:-}" ]; then
+        MR_DESCRIPTION="$MR_DESCRIPTION Source commit: $UPSTREAM_COMMIT_URL."
+      fi
+
+      if [ -n "${UPSTREAM_COMMIT_TITLE:-}" ]; then
+        MR_DESCRIPTION="$MR_DESCRIPTION Source change: $UPSTREAM_COMMIT_TITLE."
+      fi      
 
     - |
       git push \
@@ -123,5 +143,6 @@ generate-tutorial-artifacts:
         -o "merge_request.target=${CI_COMMIT_BRANCH}" \
         -o merge_request.auto_merge \
         -o merge_request.remove_source_branch \
-        "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" \
-        "HEAD:${BRANCH}"
+        -o "merge_request.description=$MR_DESCRIPTION" \
+           "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" \
+           "HEAD:${BRANCH}"
