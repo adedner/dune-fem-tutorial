@@ -6,7 +6,7 @@ API for schemes and operators
 Abstract concepts
 -----------------
 
-In the following we give a short mathematical description of the operator concepts used
+We start with a short mathematical description of the operator concepts used
 in this module. This can be skipped and the description of the methods
 further down should still be understandable.
 
