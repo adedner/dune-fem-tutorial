@@ -10,7 +10,7 @@ We start with a short mathematical description of the operator concepts used
 in this module. This can be skipped and the description of the methods
 further down should still be understandable.
 
-The operator classes represent operators :math:`L\colon V_h\to W_h^*` where
+The operator classes represent mappings :math:`L\colon V_h\to W_h^*` where
 the domain and range space :math:`V_h,W_h` are discrete function spaces and
 :math:`W_h^*` is the dual of :math:`W_h`.
 We will in general not differentiate between duals and the actual function
