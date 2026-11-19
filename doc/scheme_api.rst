@@ -56,7 +56,7 @@ throughout the tutorial:
     # In the following gf is some grid function,
     # e.g., a function over the domain space:
     op(gf,v_h)
-    # To linearize firs construct a linear operator
+    # To linearize first construct a linear operator
     linOp = op.linear()
     op.jacobian(gf,linOp) # gf is the function around which to linearize
 
