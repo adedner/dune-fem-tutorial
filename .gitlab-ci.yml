@@ -159,19 +159,19 @@ generate-tutorial-artifacts:
         MR_DESCRIPTION="$MR_DESCRIPTION Source change: $UPSTREAM_COMMIT_TITLE."
       fi 
  
-      if [ "$build_status" -eq 124 ] ; then
-          MR_DESCRIPTION="$MR_DESCRIPTION
-Runner Timeout"
+      if [ "$build_status" -eq 124 ] || [ "$build_status" -eq 137 ]; then
+        MR_DESCRIPTION="$MR_DESCRIPTION
+        Tutorial build time limit reached"
       fi
  
       MR_DESCRIPTION="$MR_DESCRIPTION
-Targets requested:
-------------------
-  ${targets[*]}
-Failed targets:
----------------
-  ${failed_targets[*]}
-"
+      Targets requested:
+      ------------------
+      ${targets[*]}
+      Failed targets:
+      ---------------
+      ${failed_targets[*]}"
+
     - |
       if [ "$build_status" -eq 0 ] && [ "${#failed_targets[@]}" -eq 0 ]; then
         automerge=(-o merge_request.auto_merge)
