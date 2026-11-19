@@ -55,6 +55,8 @@ generate-tutorial-artifacts:
     - duneci-install-module https://gitlab.dune-project.org/core/dune-istl.git
     - duneci-install-module https://gitlab.dune-project.org/core/dune-localfunctions.git
     - duneci-install-module https://gitlab.dune-project.org/extensions/dune-alugrid.git
+    - duneci-install-module https://gitlab.dune-project.org/extensions/dune-polygongrid.git
+    - duneci-install-module https://gitlab.dune-project.org/extensions/dune-mmesh.git
     - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem.git
     - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-dg.git
     - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-vem.git
