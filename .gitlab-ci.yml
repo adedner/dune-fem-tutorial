@@ -111,7 +111,8 @@ generate-tutorial-artifacts:
 
     - ${DUNECONTROL} --current all
 
-    - cmake --build "/duneci/modules/dune-fem-tutorial/build-cmake" \
+    - |
+      cmake --build "/duneci/modules/dune-fem-tutorial/build-cmake" \
         --parallel "${DUNECI_PARALLEL:-6}" \
         --target "${targets[@]}" -- -k
 
