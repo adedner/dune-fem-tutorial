@@ -1,13 +1,36 @@
 stages:
   - generate
 
+code-spelling-check:
+  tags: [duneci]
+  stage: .pre
+  image: registry.dune-project.org/docker/ci/ubuntu:26.04
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_PIPELINE_SOURCE == "pipeline"'
+
+  script:
+    - codespell
+      --ignore-words-list dof,te,inout,incrementall,iif,\trun,referr,ba
+      --skip "*.ipynb,*.bib"
+
 generate-tutorial-artifacts:
   stage: generate
   image: registry.dune-project.org/docker/ci/ubuntu:26.04
   tags: [duneci]
 
   rules:
-    - when: on_success
+    # Manually started through GitLab UI.
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+    # Triggered by dune-fem-tutorial using CI_JOB_TOKEN.
+    - if: '$CI_PIPELINE_SOURCE == "pipeline"'
+
+    # All other pipeline types: do not generate artifacts.
+    - when: never
 
   variables:
     TARGETS: "tutorial"
@@ -47,8 +70,8 @@ generate-tutorial-artifacts:
   script:
     - |
       git config --global --add safe.directory "$CI_PROJECT_DIR"
-      git config --local user.name "${UPSTREAM_USER_NAME:-$GITLAB_USER_NAME}"
-      git config --local user.email "${UPSTREAM_USER_EMAIL:-$GITLAB_USER_EMAIL}"
+      git config --local user.name "${UPSTREAM_USER_NAME:-${GITLAB_USER_NAME:-GitLab CI}}"
+      git config --local user.email "${UPSTREAM_USER_EMAIL:-${GITLAB_USER_EMAIL:-gitlab-ci@example.invalid}}"
 
     - |
       if [ -z "${CI_COMMIT_BRANCH:-}" ]; then
@@ -73,10 +96,6 @@ generate-tutorial-artifacts:
     - python -m ipykernel install --user --name python3 --display-name "Python 3"
     - jupyter kernelspec list
 
-    - pvpython --version
-    - ldd "$(readlink -f /usr/bin/pvpython)" | grep -i expat 
-    - dpkg-query -W libexpat1
-
     - |
       DUNECONTROL=dunecontrol
       if [[ -x bin/dunecontrol ]]; then
@@ -97,16 +116,6 @@ generate-tutorial-artifacts:
     - ${DUNECONTROL} --current all
 
     - cmake --build "/duneci/modules/dune-fem-tutorial/build-cmake" --target "${targets[@]}" -- -k
-
-    - |
-      echo "Current user:"
-      id
-      echo "Artifact directory:"
-      ls -ld doc/artifacts
-      echo "Destination file:"
-      ls -ln doc/artifacts/crystal.py
-      echo "Source file:"
-      ls -ln /duneci/modules/dune-fem-tutorial/build-cmake/demos/crystal.py
 
     - cmake --build build-cmake --target merge-tutorial
 
