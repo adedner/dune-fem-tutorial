@@ -51,17 +51,27 @@ version.
 ### Python Packages needed in the CI pipeline
 
 The Python packages needed to run the tutorial scripts and the webpages have to be
-uploaded to the package registry of this project. The current list used in stored in
+uploaded to the package registry of this project. The current list used is stored in
 `reqCI.txt`. Currently versions used for the two ubuntu images (24.04 and 26.04) have
-been uploaded. To upload packages suitable for another image use
+been uploaded. Upload packages packages for a container available on the
+Dune gitlab server can be uploaded using the `rebuild-packages.sh` script.
+For example packages for the `ubuntu 26.04` image were uploaded using:
 
 ```
 IMAGE=ubuntu:26.04 GITLAB_TOKEN=... ./rebuild-packages.sh
 ```
+
 The token should at least have registry write access. This will download a
 compatible set of Python packages suitable for the Python version from the
-ubuntu:26.04 container and upload those to the registry using the provided
+`ubuntu 26.04` container and upload those to the registry using the provided
 token.
+
+**Note:** the script uploads wheels for the source packages, e.g., petsc.
+This speeds up pipeline deployment considerably (but `rebuild-packages`
+runs slower). A consequence of this could be that using another container
+with the same Python version could lead to problems since the wheel could
+not distinguish these cases. So one should be a bit careful which
+containers are used.
 
 ## Required Python Packages
 

@@ -122,7 +122,8 @@ generate-tutorial-artifacts:
       fi
 
     - | 
-      COMMIT_MSG="Update tutorial artifacts"
+      COMMIT_MSG="Update tutorial artifacts: ${targets[*]}"
+
       if [ -n "${UPSTREAM_COMMIT:-}" ]; then
         COMMIT_MSG="$COMMIT_MSG (source: $UPSTREAM_COMMIT)"
       fi
