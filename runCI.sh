@@ -95,12 +95,6 @@ STATUS_DIR="/duneci/modules/dune-fem-tutorial/build-cmake/demos/status"
 
 mkdir -p "${STATUS_DIR}"
 
-# Remove previous completion stamps so that the report refers
-# to this particular build invocation.
-for target in "${targets[@]}"; do
-    rm -f "${STATUS_DIR}/${target}.done"
-done
-
 echo
 echo "=========================================="
 echo "Building tutorial targets"
@@ -123,11 +117,23 @@ echo "Build exit status: ${build_status}"
 # Determine which individual demos completed successfully.
 failed_targets=()
 
-for target in "${targets[@]}"; do
-    if [[ ! -f "${STATUS_DIR}/${target}.done" ]]; then
-        failed_targets+=("${target}")
-    fi
-done
+if [[ "${targets[0]}" == "tutorial" ]]; then
+    # Expand tutorial into the targets listed in tutorial-targets.txt
+    while IFS= read -r tutorial_target || [[ -n "$tutorial_target" ]]; do
+        # skip empty lines
+        [[ -z "$tutorial_target" || "$tutorial_target" =~ ^[[:space:]]*# ]] && continue
+        # check if this target failed
+        if [[ ! -f "/duneci/modules/dune-fem-tutorial/build-cmake/demos/status/${tutorial_target}.done" ]]; then
+          failed_targets+=("$tutorial_target")
+        fi
+    done < /duneci/modules/dune-fem-tutorial/demos/tutorial-targets.txt
+else
+    for target in "${targets[@]}"; do
+        if [[ ! -f "${STATUS_DIR}/${target}.done" ]]; then
+            failed_targets+=("${target}")
+        fi
+    done
+fi
 
 # Collect artifacts even if individual targets failed.
 echo

@@ -48,7 +48,31 @@ and figures consistent between runs by using a fixed environment. This can
 reduce differences caused by settings such as fonts or the Matplotlib
 version.
 
-### Python Packages needed in the CI pipeline
+## Generating artifacts in CI environment locally
+
+There are two scripts provided that make is possible to generate tutorial
+artifacts locally within the CI container enviornment. To setup everything
+run
+```
+IMAGE=ubuntu:26.04 ./setupCI.sh
+```
+This will setup up a docker container and install the relevant Dune and
+Python packages using the gitlab registry (see the Section at the end of
+this document). This step should only be required once as long as the
+underlying packages do not change.
+
+To now construct new artifacts for the `crystal` section run
+```
+IMAGE=ubuntu:26.04 TARGETS=crystal ./runCI.sh
+```
+within the root of your local cloned `dune-fem-doc` repository.  This will
+1. copy the current state of the local `dune-fem-doc` repository (without the build directory)
+2. call pull in the container local `dune-fem-tutorial`
+3. repository (the other modules are not updated)
+4. build the artifacts for the targets provided (default is all artifacts if no TARGETS is set)
+5. generated artifacts are copied into `doc/artifacts` on the host
+
+## Python Packages needed in the CI pipeline
 
 The Python packages needed to run the tutorial scripts and the webpages have to be
 uploaded to the package registry of this project. The current list used is stored in
