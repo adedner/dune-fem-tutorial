@@ -14,8 +14,6 @@ nbstripout
 numpy
 packaging
 pandas
-petsc==3.26.1
-petsc4py==3.26.1
 pip
 portalocker
 pygmsh

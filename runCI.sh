@@ -29,6 +29,8 @@ set +e
 
 # remove old dune-py
 # docker exec dune-fem-doc-ci rm -rf /duneci/modules/dune-env/.cache/dune-py
+# open a shell into the docker container
+# docker exec -it dune-fem-doc-ci bash
 
 docker exec \
     -i \
@@ -42,8 +44,12 @@ set -euo pipefail
 cd /tmp/dune-fem-doc
 
 source /duneci/modules/dune-env/bin/activate
+export PETSC_DIR="$(python -c 'import petsc, pathlib; print(pathlib.Path(petsc.__file__).resolve().parent)')"
+test -f "${PETSC_DIR}/include/petsc.h"
+echo "PETSc headers found."
 
 pip list
+
 python -c 'import dune.common ; print(f"RANK: {dune.common.comm.rank}")'
 
 python -m ipykernel install --user --name python3 --display-name "Python 3"

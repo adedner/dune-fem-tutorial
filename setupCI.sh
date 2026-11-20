@@ -10,20 +10,40 @@ echo "Setting up DUNE CI environment"
 echo "Image: ${DOCKER_IMAGE}"
 echo "=========================================="
 
-# Start container using the image's default (unprivileged) user.
 if docker inspect "${CONTAINER_NAME}" >/dev/null 2>&1; then
-    echo "Container already exists: ${CONTAINER_NAME}"
-    echo "Remove it first with:"
-    echo "docker rm -f ${CONTAINER_NAME}"
-    exit 1
-fi
+    # Check that the existing container is running.
+    if [[ "$(docker inspect -f '{{.State.Running}}' "${CONTAINER_NAME}")" != "true" ]]; then
+        echo "Container exists but is not running."
+        echo "Start it with:"
+        echo "  docker start ${CONTAINER_NAME}"
+        exit 1
+    fi
 
-docker run \
-    --detach \
-    --name "${CONTAINER_NAME}" \
-    --entrypoint /bin/bash \
-    "${DOCKER_IMAGE}" \
-    -c "sleep infinity"
+    EXISTING_IMAGE=$(docker inspect --format='{{.Config.Image}}' "${CONTAINER_NAME}")
+
+    if [[ "${EXISTING_IMAGE}" != "${DOCKER_IMAGE}" ]]; then
+        echo "Image changed: ${EXISTING_IMAGE} -> ${DOCKER_IMAGE}"
+        echo "Existing container cannot be reused."
+        echo "You can either remove it:"
+        echo "  docker rm -f ${CONTAINER_NAME}"
+        echo "Or rename it to preserve it:"
+        echo "  docker rename ${CONTAINER_NAME} ${CONTAINER_NAME}-old"
+        exit 1
+    else
+        echo "Reusing existing container: ${CONTAINER_NAME}"
+        docker exec "${CONTAINER_NAME}" rm -rf /duneci/modules
+        docker exec "${CONTAINER_NAME}" rm -rf /duneci/install/log
+        docker exec "${CONTAINER_NAME}" rm -rf /tmp/dune-fem-doc
+    fi
+else
+    echo "Creating new container..."
+    docker run \
+        --detach \
+        --name "${CONTAINER_NAME}" \
+        --entrypoint /bin/bash \
+        "${DOCKER_IMAGE}" \
+        -c "sleep infinity"
+fi
 
 # Create workspace as the container's default user.
 WORKSPACE="/tmp/dune-fem-doc"
@@ -55,12 +75,16 @@ python -m pip install -vv \
     --index-url "https://gitlab.dune-project.org/api/v4/projects/1259/packages/pypi/simple" \
     --no-build-isolation --upgrade -r reqCI.txt
 
+# Determine PETSc installation from petsc4py's PETSc dependency.
+export PETSC_DIR="$(python -c 'import petsc4py; print(petsc4py.get_config()["PETSC_DIR"])')"
+test -f "${PETSC_DIR}/include/petsc.h"
+echo "PETSc headers found."
+
 export DUNE_CONTROL_PATH="/duneci/modules:/tmp/dune-fem-doc"
 export DUNECI_TEST_INSTALL=1
 
 export DUNE_CMAKE_FLAGS="-DCMAKE_CXX_FLAGS='-Wall -DNDEBUG -O3' -DCMAKE_VERBOSE_MAKEFILE:BOOL=ON -DDUNE_MAX_TEST_CORES=6 -DCMAKE_DISABLE_FIND_PACKAGE_LATEX=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_Alberta=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_Vc=TRUE -DCMAKE_DISABLE_DOCUMENTATION=TRUE"
 export DUNECI_CMAKE_FLAGS="${DUNE_CMAKE_FLAGS}"
-export DUNECI_CXXFLAGS="${DUNE_CMAKE_FLAGS}"
 
 echo
 echo "Installing DUNE modules..."

@@ -154,7 +154,7 @@ if petsc:
     # We use an sor preconditioner:
     schemePetsc = galerkin([a == bf+bg, DirichletBC(space,exact,2)],
                            space=spacePetsc, solver="cg",
-                           parameters={"linear.preconditioning.method":"hypre"})
+                           parameters={"linear.preconditioning.method":"ilu"})
     uPetsc_h = spacePetsc.interpolate(2, name='u_h')
     info = schemePetsc.solve(target=uPetsc_h)
     printResult("PETSc",uPetsc_h-exact,info)
