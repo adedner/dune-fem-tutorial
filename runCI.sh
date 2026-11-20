@@ -80,8 +80,8 @@ rm -rf /duneci/modules/dune-fem-tutorial/build-cmake
 "${DUNECONTROL}" --opts="${opts}" --only=dune-fem-tutorial all
 
 rm -rf build-cmake
+# no need to pull - the dune-fem-doc is a copy of the host version
 "${DUNECONTROL}" --opts="${opts}" --current all
-
 
 # Parse requested targets.
 read -r -a targets <<< "${TARGETS}"
