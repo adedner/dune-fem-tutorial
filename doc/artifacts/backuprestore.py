@@ -2,7 +2,7 @@
 # .. index::
 #    pair: I/O; Backup/Restore
 #
-# # Backup and restore (pickling)
+# # Pickling: backup and restore
 # We show here how the state of a simulation can be stored and restored
 # using pickle. This is still work in progress and based on an extension
 # of the standard `pickle` module available in `dune.common`:

@@ -1,5 +1,5 @@
 # %% [markdown]
-# # General Concepts (with a time dependent problem)
+# # General Concepts (showcasing a time dependent problem)
 # In the following we introduce how to construct and use the basic components of
 # a finite element method ending with solving a heat equation.
 # The required steps are:
