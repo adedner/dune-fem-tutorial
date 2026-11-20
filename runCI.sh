@@ -44,7 +44,7 @@ set -euo pipefail
 cd /tmp/dune-fem-doc
 
 source /duneci/modules/dune-env/bin/activate
-export PETSC_DIR="$(python -c 'import petsc, pathlib; print(pathlib.Path(petsc.__file__).resolve().parent)')"
+export PETSC_DIR="$(python -c 'import petsc4py; print(petsc4py.get_config()["PETSC_DIR"])')"
 test -f "${PETSC_DIR}/include/petsc.h"
 echo "PETSc headers found."
 
