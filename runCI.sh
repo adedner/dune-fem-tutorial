@@ -27,6 +27,9 @@ tar -cf - . | docker exec -i "${CONTAINER_NAME}" tar -C /tmp/dune-fem-doc -xf -
 # Run the tutorial build.
 set +e
 
+# remove old dune-py
+# docker exec dune-fem-doc-ci rm -rf /duneci/modules/dune-env/.cache/dune-py
+
 docker exec \
     -i \
     -e TARGETS="${TARGETS}" \
@@ -49,6 +52,9 @@ jupyter kernelspec list
 export DUNE_CONTROL_PATH="/duneci/modules:/tmp/dune-fem-doc"
 export DUNECI_PARALLEL="${PARALLEL}"
 
+export DUNE_CMAKE_FLAGS="-DCMAKE_CXX_FLAGS='-Wall -DNDEBUG -O3' -DCMAKE_VERBOSE_MAKEFILE:BOOL=ON -DDUNE_MAX_TEST_CORES=6 -DCMAKE_DISABLE_FIND_PACKAGE_LATEX=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_Alberta=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_Vc=TRUE -DCMAKE_DISABLE_DOCUMENTATION=TRUE"
+export DUNECI_CMAKE_FLAGS="${DUNE_CMAKE_FLAGS}"
+
 export OMPI_MCA_rmaps_base_oversubscribe=1
 export OMPI_MCA_mpi_yield_when_idle=1
 export OMPI_MCA_btl_base_warn_component_unused=0
@@ -63,14 +69,17 @@ elif [[ -x /duneci/modules/bin/dunecontrol ]]; then
 fi
 
 echo
-echo "=========================================="
-echo "Configuring dune-fem-doc"
-echo "=========================================="
+echo "=============================================="
+echo "Configuring dune-fem-tutorial and dune-fem-doc"
+echo "=============================================="
+
+opts="/duneci/dune.opts"
 
 rm -rf /duneci/modules/dune-fem-tutorial/build-cmake
-rm -rf build-cmake
-opts="/duneci/dune.opts"
+"${DUNECONTROL}" --opts="${opts}" --only=dune-fem-tutorial git pull
 "${DUNECONTROL}" --opts="${opts}" --only=dune-fem-tutorial all
+
+rm -rf build-cmake
 "${DUNECONTROL}" --opts="${opts}" --current all
 
 

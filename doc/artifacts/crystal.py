@@ -4,7 +4,7 @@
 # .. index:: Adaptation; Phase Field
 #
 # # Adaptive phase field: crystal growth model
-# Here we demonstrate crystallisation on the surface of a liquid due to cooling from [@Guyer].
+# In this script we simulate crystallisation on the surface of a liquid due to cooling from [@Guyer].
 # This example uses
 # [dynamic grid refinement](gridviews_and_adaptivity.rst#Dynamic-Local-Grid-Refinement-and-Coarsening).
 #
