@@ -31,6 +31,8 @@ set +e
 # docker exec dune-fem-doc-ci rm -rf /duneci/modules/dune-env/.cache/dune-py
 # open a shell into the docker container
 # docker exec -it dune-fem-doc-ci bash
+# kill running python jobs in container
+# sudo killall python
 
 docker exec \
     -i \
