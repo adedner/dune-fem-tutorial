@@ -6,6 +6,15 @@ CONTAINER_NAME="dune-fem-doc-ci"
 TARGETS="${TARGETS:-tutorial}"
 PARALLEL="${DUNECI_PARALLEL:-6}"
 
+if docker inspect "${CONTAINER_NAME}" >/dev/null 2>&1; then
+    # Check that the existing container is running.
+    if [[ "$(docker inspect -f '{{.State.Running}}' "${CONTAINER_NAME}")" != "true" ]]; then
+        echo "Container exists but is not running."
+        echo "Start it with:"
+        echo "  docker start ${CONTAINER_NAME}"
+        exit 1
+    fi
+fi
 echo "=========================================="
 echo "Running DUNE tutorial build"
 echo "Image: ${IMAGE}"

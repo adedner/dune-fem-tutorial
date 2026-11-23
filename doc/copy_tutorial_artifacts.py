@@ -14,6 +14,51 @@ from io import BytesIO
 from PIL import Image
 from pathlib import Path
 
+def normalize_notebook_streams(path: Path) -> None:
+    with path.open(encoding="utf-8") as f:
+        notebook = json.load(f)
+
+    changed = False
+
+    for cell in notebook.get("cells", []):
+        outputs = cell.get("outputs", [])
+        merged = []
+
+        for output in outputs:
+            if (
+                output.get("output_type") == "stream"
+                and merged
+                and merged[-1].get("output_type") == "stream"
+                and merged[-1].get("name") == output.get("name")
+            ):
+                previous_text = merged[-1].get("text", "")
+                current_text = output.get("text", "")
+
+                # Notebook text fields may be strings or lists of strings.
+                previous = (
+                    "".join(previous_text)
+                    if isinstance(previous_text, list)
+                    else previous_text
+                )
+                current = (
+                    "".join(current_text)
+                    if isinstance(current_text, list)
+                    else current_text
+                )
+
+                # Use a list of lines, matching the usual notebook JSON form.
+                merged[-1]["text"] = previous.__add__(current).splitlines(keepends=True)
+                changed = True
+            else:
+                merged.append(output)
+
+        cell["outputs"] = merged
+
+    if changed:
+        with path.open("w", encoding="utf-8") as f:
+            json.dump(notebook, f, indent=1, ensure_ascii=False)
+            f.write("\n")
+
 def normalize_notebook_pngs(path: Path) -> None:
     with path.open(encoding="utf-8") as f:
         notebook = json.load(f)
@@ -49,6 +94,7 @@ def normalize(path: Path) -> None:
             ["nbstripout", "--keep-output", str(path)],
             check=True,
         )
+        normalize_notebook_streams(path)
         normalize_notebook_pngs(path)
 
     elif suffix == ".png":
