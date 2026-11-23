@@ -70,5 +70,6 @@ while t.value < 2.15:
     if count % 10 == 0:
         df.plot(figure=(fig,330+pos),colorbar=None,clim=[-1,1])
         energy = dune.fem.integrate(Eint(df),order=3)
+        info.pop("timing")
         print("[",pos,"]",t.value,tau.value,energy,info,flush=True)
         pos += 1

@@ -57,6 +57,7 @@ l = dot(x,x)*v * dx
 scheme = solutionScheme(a == l, solver='cg')
 u_h.clear() # set u_h to zero as initial guess for the Newton solver
 info = scheme.solve(target=u_h)
+info.pop("timing")
 print(info)
 u_h.plot()
 exact = 1/2*(x[0]**2+x[1]**2) - 1/3*(x[0]**3 - x[1]**3) + 1
@@ -69,6 +70,7 @@ loops = 2
 for eocLoop in range(loops):
     u_h.interpolate(0)
     info = scheme.solve(target=u_h)
+    info.pop("timing")
     errors_old = errors
     l2error, h1error = dot(u_h-exact, u_h-exact), dot(grad(u_h-exact), grad(u_h-exact))
     errors = [np.sqrt(e) for e in integrate([l2error,h1error])]

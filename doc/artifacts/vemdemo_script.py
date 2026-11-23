@@ -15,7 +15,8 @@ except:
     print("This example needs 'dune.vem' - skipping")
     import sys
     sys.exit(0)
-polyGrid = dune.vem.polyGrid( dune.vem.voronoiCells([[-0.5,-0.5],[1,1]], 50, lloyd=100) )
+polyGrid = dune.vem.polyGrid( dune.vem.voronoiCells([[-0.5,-0.5],[1,1]], 50,
+              load="vemdemo_seeds", lloyd=100) )
 indexSet = polyGrid.indexSet
 @gridFunction(polyGrid, name="cells")
 def polygons(en,x):

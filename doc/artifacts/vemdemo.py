@@ -43,25 +43,40 @@ import dune.ufl
 # We use a grid build up of voronoi cells around $50$ random points
 # in the interval $[-\frac{1}{2},1]\times [-\frac{1}{2},1]$ using 100
 # iterations of Lloyd's algorithm to improve the quality of the grid.
+# Since the original seeds for the voronoi cells are random we can set
+# things up to store the generated seeds during the first call and reuse
+# the seeds in subsequent calls:
 
 # %%
-polyGrid = dune.vem.polyGrid( dune.vem.voronoiCells([[-0.5,-0.5],[1,1]], 50, lloyd=100) )
+polyGrid = dune.vem.polyGrid( dune.vem.voronoiCells([[-0.5,-0.5],[1,1]], 50,
+              load="vemdemo_seeds", lloyd=100) )
 
 # %% [markdown]
 # One can also use a standard simplex or cube grid, e.g.,
 # polyGrid = dune.vem.polyGrid( cartesianDomain([-0.5,-0.5],[1,1],[10,10]), cubes=False)
 #
+# .. note::
+#    With the `load` argument as given the first run of the command will
+#    generate a file `vemdemo_seeds50.pickle` so the name does contain the
+#    number of seeds produces so that a rerun of the same code with a finer
+#    grid will produce a different seed file. If that file exists the seeds
+#    stored there will be used to generate the voronoi cells.
+#    The generated seeds stored in the file
+#    are located inside the given domain boundaries and a different name
+#    has to be used if the domain boundaries change.
+#
 # In general we can construct a `polygrid` by providing a dictionary with
 # the `vertices` and the `polygons`. The `voronoiCells` function creates
 # such a dictionary using random seeds to generate voronoi cells which are
 # cut off using the provided `cartesianDomain`. The seeds can be
-# provided as list of points as second argument:
+# provided as list of points as second argument instead of providing the
+# number of seeds to generate:
 # ```
-# voronoiCells(constructor, towers, fileName=None, load=False):
+# voronoiCells(constructor, towers, load=name):
 # ```
-# If a `fileName` is provided the seeds will be written to disc or if that
-# file exists they will be loaded from that file if `load=True`,
-# to make results reproducible.
+# If a string is provided for `load` the seeds provided as `np.array` in the
+# `towers' parameter will be written to disc or if that
+# file exists they will be loaded from that file.
 #
 # As an example an output of `voronoiCells(constructor,5)` is
 # ```
