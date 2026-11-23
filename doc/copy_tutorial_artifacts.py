@@ -14,50 +14,56 @@ from io import BytesIO
 from PIL import Image
 from pathlib import Path
 
-def normalize_notebook_streams(path: Path) -> None:
-    with path.open(encoding="utf-8") as f:
-        notebook = json.load(f)
+def normalize_notebook_streams(path):
+    with open(path, "r", encoding="utf-8") as f:
+        nb = json.load(f)
 
     changed = False
 
-    for cell in notebook.get("cells", []):
-        outputs = cell.get("outputs", [])
-        merged = []
+    for cell in nb.get("cells", []):
+        # "outputs" is a code-cell field.  Do not add it to markdown/raw/etc.
+        if cell.get("cell_type") != "code":
+            if "outputs" in cell:
+                del cell["outputs"]
+                changed = True
+            continue
 
+        # Canonical representation for code cells:
+        # they always have an outputs list.
+        outputs = cell.get("outputs", [])
+
+        merged = []
         for output in outputs:
             if (
-                output.get("output_type") == "stream"
-                and merged
+                merged
+                and output.get("output_type") == "stream"
                 and merged[-1].get("output_type") == "stream"
-                and merged[-1].get("name") == output.get("name")
+                and output.get("name") == merged[-1].get("name")
             ):
-                previous_text = merged[-1].get("text", "")
-                current_text = output.get("text", "")
+                previous = merged[-1]
+                old_text = previous.get("text", [])
+                new_text = output.get("text", [])
 
-                # Notebook text fields may be strings or lists of strings.
-                previous = (
-                    "".join(previous_text)
-                    if isinstance(previous_text, list)
-                    else previous_text
-                )
-                current = (
-                    "".join(current_text)
-                    if isinstance(current_text, list)
-                    else current_text
-                )
+                if isinstance(old_text, str):
+                    old_text = [old_text]
+                if isinstance(new_text, str):
+                    new_text = [new_text]
 
-                # Use a list of lines, matching the usual notebook JSON form.
-                merged[-1]["text"] = previous.__add__(current).splitlines(keepends=True)
+                previous["text"] = old_text + new_text
                 changed = True
             else:
                 merged.append(output)
 
-        cell["outputs"] = merged
+        if cell.get("outputs") != merged:
+            cell["outputs"] = merged
+            changed = True
 
     if changed:
-        with path.open("w", encoding="utf-8") as f:
-            json.dump(notebook, f, indent=1, ensure_ascii=False)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(nb, f, indent=1, ensure_ascii=False)
             f.write("\n")
+
+    return changed
 
 def normalize_notebook_images(path: Path) -> None:
     with path.open(encoding="utf-8") as f:
