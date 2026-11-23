@@ -528,7 +528,7 @@ l = (x1-x0).two_norm
 for i in range(len(x)):
     x[i] = (p[i]-x0).two_norm / l
     y[i] = v[i][1]
-pyplot.plot(x,y)
+pyplot.plot(x,y);
 
 
 # %% [markdown]

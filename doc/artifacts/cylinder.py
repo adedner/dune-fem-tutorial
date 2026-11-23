@@ -8,7 +8,7 @@
 from scipy.sparse import linalg
 from math import sqrt
 import matplotlib.pyplot as plt
-import pygmsh
+import pygmsh, gmsh
 from dune.alugrid import aluConformGrid as GridView
 from dune.ufl import Constant, DirichletBC
 from dune.fem.space import lagrange
@@ -45,6 +45,7 @@ rho = Constant(1, "rho")             # density
 
 # %%
 with pygmsh.occ.Geometry() as geom:
+    gmsh.option.setNumber("General.Verbosity", 0)
     geom.set_mesh_size_callback( lambda dim, tag, x, y, z, lc:
         min(0.02+1.5*( (x-0.2)**2+(y-0.2)**2), 0.04)
     )

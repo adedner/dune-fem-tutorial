@@ -18,7 +18,7 @@
 
 
 
-.. image:: geoview_nb_files/geoview_nb_1_0.jpg
+.. image:: geoview_nb_files/geoview_nb_1_0.png
 
 
 In a second example we embed a 1D interval into 3D:
@@ -42,5 +42,5 @@ but we can plot some grid function, e.g., given by ufl expressions
 
 
 
-.. image:: geoview_nb_files/geoview_nb_5_0.jpg
+.. image:: geoview_nb_files/geoview_nb_5_0.png
 

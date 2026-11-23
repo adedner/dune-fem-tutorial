@@ -239,4 +239,4 @@ pyplot.loglog(dofs,errorVector,label=" H^1 error (adaptive)")
 pyplot.loglog(dofs,estimateVector,label="estimator (adaptive)")
 pyplot.grid(visible=True, which='major', color='black', linestyle='-')
 pyplot.grid(visible=True, which='minor', color='black', linestyle='--')
-pyplot.legend(frameon=True,facecolor="white",framealpha=1)
+pyplot.legend(frameon=True,facecolor="white",framealpha=1);

@@ -8,8 +8,9 @@
 from matplotlib import pyplot
 import numpy
 try:
-    import pygmsh
+    import pygmsh,gmsh
     with pygmsh.geo.Geometry() as geom:
+        gmsh.option.setNumber("General.Verbosity", 0)
         poly = geom.add_polygon([
               [ 0.0,  0.5, 0.0], [-0.1,  0.1, 0.0], [-0.5,  0.0, 0.0],
               [-0.1, -0.1, 0.0], [ 0.0, -0.5, 0.0], [ 0.1, -0.1, 0.0],
@@ -69,7 +70,7 @@ length = (x1-x0).two_norm
 for i in range(len(x)):
     x[i] = (p[i]-x0).two_norm / length
     y[i] = v[i][0]
-pyplot.plot(x,y)
+pyplot.plot(x,y);
 
 # %% [markdown]
 # **Note**: the coordinates returned are always in the interval $[0,1]$ so
@@ -90,7 +91,7 @@ absGrad = gridFunction(sqrt(dot(grad(uh3d),grad(uh3d))))
 p,v = algorithm.run('sample', 'utility.hh', absGrad, x0, x1, 100)
 for i in range(len(x)):
     y[i] = v[i][0]
-pyplot.plot(x,y)
+pyplot.plot(x,y);
 
 # %% [markdown]
 # Similar we can plot both partial derivatives of the solution over the
@@ -103,7 +104,7 @@ for i in range(len(x)):
     dx[i] = v[i][0]
     dy[i] = v[i][1]
 pyplot.plot(x,dx)
-pyplot.plot(x,dy)
+pyplot.plot(x,dy);
 
 # %% [markdown]
 # **Remark:** plotting over a line has been included as a utility function
@@ -111,7 +112,7 @@ pyplot.plot(x,dy)
 # %%
 from dune.fem.utility import lineSample
 x,y = lineSample(uh3d,[0,0,0],[0,0,1],100)
-pyplot.plot(x,y)
+pyplot.plot(x,y);
 
 # %% [markdown]
 # The functions takes the two endpoints of the line and the number of

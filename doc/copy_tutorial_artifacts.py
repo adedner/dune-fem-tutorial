@@ -69,7 +69,8 @@ def normalize_notebook_images(path: Path) -> None:
         for output in cell.get("outputs", []):
             data = output.get("data", {})
 
-            for mime, fmt in (("image/png", "PNG"), ("image/jpeg", "JPEG")):
+            # for mime, fmt in (("image/png", "PNG"), ("image/jpeg", "JPEG")):
+            for mime, fmt in (("image/jpeg", "JPEG"),):
                 encoded_data = data.get(mime)
                 if not encoded_data:
                     continue

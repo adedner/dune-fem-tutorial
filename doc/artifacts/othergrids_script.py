@@ -10,7 +10,6 @@ from dune.grid.mesh2dgf import mesh2DGF
 from dune.grid import reader
 from dune.fem.function import boundaryFunction
 import tempfile
-import gmsh
 import dune.alugrid
 from dune.grid import onedGrid
 
@@ -22,8 +21,9 @@ waveDomain = (reader.gmsh, "wave_tank.msh")
 waveGrid = leafGridView(waveDomain, dimgrid=2)
 waveGrid.plot(figure=pyplot.figure(figsize=(10,10)))
 try:
-    import pygmsh
+    import pygmsh,gmsh
     with pygmsh.geo.Geometry() as geom:
+        gmsh.option.setNumber("General.Verbosity", 0)
         poly = geom.add_polygon([
               [ 0.0,  0.5, 0.0], [-0.1,  0.1, 0.0], [-0.5,  0.0, 0.0],
               [-0.1, -0.1, 0.0], [ 0.0, -0.5, 0.0], [ 0.1, -0.1, 0.0],
@@ -80,6 +80,7 @@ if meshio:
     quadGrid.plot()
 try:
     with pygmsh.occ.Geometry() as geom:
+        gmsh.option.setNumber("General.Verbosity", 0)
         # Define domain
         L = 1; H = 1
         # circles
@@ -130,6 +131,7 @@ if len( fig.get_axes() ) > 0:
     fig.get_axes()[0].set_facecolor("lightgray")
 # Initialize empty geometry using the build in kernel in GMSH
 with pygmsh.geo.Geometry() as geom:
+    gmsh.option.setNumber("General.Verbosity", 0)
     L,H = 1, 1
     c,r = 0.2, 0.05
     # Grid size function
@@ -192,4 +194,4 @@ s = solutionSpace(g)
 x = SpatialCoordinate(s)
 u = s.interpolate(sin(x[0]), name="u")
 u.plot()
-pyplot.plot(g.tessellate()[0], u.pointData(), '-p')
+pyplot.plot(g.tessellate()[0], u.pointData(), '-p');

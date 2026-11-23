@@ -64,8 +64,9 @@ waveGrid.plot(figure=pyplot.figure(figsize=(10,10)))
 
 # %%
 try:
-    import pygmsh
+    import pygmsh,gmsh
     with pygmsh.geo.Geometry() as geom:
+        gmsh.option.setNumber("General.Verbosity", 0)
         poly = geom.add_polygon([
               [ 0.0,  0.5, 0.0], [-0.1,  0.1, 0.0], [-0.5,  0.0, 0.0],
               [-0.1, -0.1, 0.0], [ 0.0, -0.5, 0.0], [ 0.1, -0.1, 0.0],
@@ -212,7 +213,7 @@ if meshio:
 # %%
 try:
     with pygmsh.occ.Geometry() as geom:
-
+        gmsh.option.setNumber("General.Verbosity", 0)
         # Define domain
         L = 1; H = 1
         # circles
@@ -295,11 +296,11 @@ if len( fig.get_axes() ) > 0:
 
 # %%
 import tempfile
-import gmsh
 import dune.alugrid
 
 # Initialize empty geometry using the build in kernel in GMSH
 with pygmsh.geo.Geometry() as geom:
+    gmsh.option.setNumber("General.Verbosity", 0)
     L,H = 1, 1
     c,r = 0.2, 0.05
     # Grid size function
@@ -392,4 +393,4 @@ u.plot()
 # bindings for the full [dune grid interface](dune-corepy_nb.ipynb).
 
 # %%
-pyplot.plot(g.tessellate()[0], u.pointData(), '-p')
+pyplot.plot(g.tessellate()[0], u.pointData(), '-p');

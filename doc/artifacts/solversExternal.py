@@ -76,8 +76,18 @@ operator = galerkin([a - (bf+bg), DirichletBC(space,exact,2)])
 # values directly changing `u_h` itself:
 
 # %%
+np.random.seed(1234)
 u_h.as_numpy[:] = np.random.rand(space.size)
-u_h.plot()
+u_h.plot(clim=[0,1], cbFormat="{x:.3g}")
+
+# %%
+from matplotlib import font_manager
+from matplotlib import font_manager
+props = font_manager.FontProperties(family=matplotlib.rcParams["font.family"])
+print(font_manager.findfont(props))
+print(matplotlib.rcParams["font.family"])
+print(matplotlib.ft2font.__freetype_version__)
+
 
 # %% [markdown]
 # .. tip:: changes to the numpy array `u_h.as_numpy` carries over to the discrete
@@ -117,7 +127,7 @@ operator.jacobian(u_h, linOp, rhs)
 # %%
 A = linOp.as_numpy
 print(type(A),flush=True)
-plt.spy(A, precision=1e-8, markersize=1)
+plt.spy(A, precision=1e-8, markersize=1);
 
 # %% [markdown]
 # ## Defining discrete function with given external dof vector
@@ -127,9 +137,10 @@ plt.spy(A, precision=1e-8, markersize=1)
 # random vector as dof vector for a discrete function:
 
 # %%
+np.random.seed(1234)
 v_coeff = np.random.rand(space.size)
 vh = space.function("random", dofVector=v_coeff)
-vh.plot()
+vh.plot(clim=[0,1])
 
 # %% [markdown]
 # Again the dof vector is not copied so changing the `numpy` array will

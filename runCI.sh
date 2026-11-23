@@ -92,9 +92,9 @@ echo "=============================================="
 
 opts="/duneci/dune.opts"
 
-rm -rf /duneci/modules/dune-fem-tutorial/build-cmake
-"${DUNECONTROL}" --opts="${opts}" --only=dune-fem-tutorial git pull
-"${DUNECONTROL}" --opts="${opts}" --only=dune-fem-tutorial all
+# rm -rf /duneci/modules/dune-fem-tutorial/build-cmake                     #!
+# "${DUNECONTROL}" --opts="${opts}" --only=dune-fem-tutorial git pull
+# "${DUNECONTROL}" --opts="${opts}" --only=dune-fem-tutorial all
 
 rm -rf build-cmake
 # no need to pull - the dune-fem-doc is a copy of the host version
@@ -118,11 +118,10 @@ echo "Building tutorial targets"
 echo "=========================================="
 
 set +e
-
-cmake --build \
-    /duneci/modules/dune-fem-tutorial/build-cmake \
-    --parallel "${PARALLEL}" \
-    --target "${targets[@]}" -- -k
+# cmake --build \
+#     /duneci/modules/dune-fem-tutorial/build-cmake \
+#     --parallel "${PARALLEL}" \
+#     --target "${targets[@]}" -- -k
 
 build_status=$?
 

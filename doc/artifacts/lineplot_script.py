@@ -10,8 +10,9 @@ from dune.fem.function import gridFunction
 from dune.fem.utility import lineSample
 
 try:
-    import pygmsh
+    import pygmsh,gmsh
     with pygmsh.geo.Geometry() as geom:
+        gmsh.option.setNumber("General.Verbosity", 0)
         poly = geom.add_polygon([
               [ 0.0,  0.5, 0.0], [-0.1,  0.1, 0.0], [-0.5,  0.0, 0.0],
               [-0.1, -0.1, 0.0], [ 0.0, -0.5, 0.0], [ 0.1, -0.1, 0.0],
@@ -45,12 +46,12 @@ length = (x1-x0).two_norm
 for i in range(len(x)):
     x[i] = (p[i]-x0).two_norm / length
     y[i] = v[i][0]
-pyplot.plot(x,y)
+pyplot.plot(x,y);
 absGrad = gridFunction(sqrt(dot(grad(uh3d),grad(uh3d))))
 p,v = algorithm.run('sample', 'utility.hh', absGrad, x0, x1, 100)
 for i in range(len(x)):
     y[i] = v[i][0]
-pyplot.plot(x,y)
+pyplot.plot(x,y);
 absGrad = gridFunction(grad(uh3d))
 p,v = algorithm.run('sample', 'utility.hh', absGrad, x0, x1, 100)
 dx,dy = numpy.zeros(len(p)), numpy.zeros(len(p))
@@ -58,6 +59,6 @@ for i in range(len(x)):
     dx[i] = v[i][0]
     dy[i] = v[i][1]
 pyplot.plot(x,dx)
-pyplot.plot(x,dy)
+pyplot.plot(x,dy);
 x,y = lineSample(uh3d,[0,0,0],[0,0,1],100)
-pyplot.plot(x,y)
+pyplot.plot(x,y);
