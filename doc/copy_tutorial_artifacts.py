@@ -59,27 +59,50 @@ def normalize_notebook_streams(path: Path) -> None:
             json.dump(notebook, f, indent=1, ensure_ascii=False)
             f.write("\n")
 
-def normalize_notebook_pngs(path: Path) -> None:
+def normalize_notebook_images(path: Path) -> None:
     with path.open(encoding="utf-8") as f:
         notebook = json.load(f)
 
     changed = False
+
     for cell in notebook.get("cells", []):
         for output in cell.get("outputs", []):
             data = output.get("data", {})
-            png = data.get("image/png")
-            if not png:
-                continue
 
-            encoded = "".join(png) if isinstance(png, list) else png
-            image_bytes = base64.b64decode(encoded)
+            for mime, fmt in (("image/png", "PNG"), ("image/jpeg", "JPEG")):
+                encoded_data = data.get(mime)
+                if not encoded_data:
+                    continue
 
-            with Image.open(BytesIO(image_bytes)) as image:
-                buffer = BytesIO()
-                image.save(buffer, format="PNG", optimize=False)
+                encoded = (
+                    "".join(encoded_data)
+                    if isinstance(encoded_data, list)
+                    else encoded_data
+                )
+                image_bytes = base64.b64decode(encoded)
 
-            data["image/png"] = base64.b64encode(buffer.getvalue()).decode("ascii")
-            changed = True
+                with Image.open(BytesIO(image_bytes)) as image:
+                    image.load()
+
+                    buffer = BytesIO()
+                    if fmt == "JPEG":
+                        # JPEG does not support alpha; matplotlib output is
+                        # typically RGB already.
+                        if image.mode not in ("RGB", "L"):
+                            image = image.convert("RGB")
+                        image.save(
+                            buffer,
+                            format="JPEG",
+                            quality=95,
+                            subsampling=0,
+                            optimize=False,
+                            progressive=False,
+                        )
+                    else:
+                        image.save(buffer, format="PNG", optimize=False)
+
+                data[mime] = base64.b64encode(buffer.getvalue()).decode("ascii")
+                changed = True
 
     if changed:
         with path.open("w", encoding="utf-8") as f:
@@ -95,7 +118,7 @@ def normalize(path: Path) -> None:
             check=True,
         )
         normalize_notebook_streams(path)
-        normalize_notebook_pngs(path)
+        normalize_notebook_images(path)
 
     elif suffix == ".png":
         temp = path.with_name(path.name + ".tmp")
