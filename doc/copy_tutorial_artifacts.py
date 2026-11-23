@@ -11,28 +11,57 @@ import subprocess
 import sys
 
 from io import BytesIO
-from PIL import Image
 from pathlib import Path
 
-def normalize_notebook_streams(path):
-    with open(path, "r", encoding="utf-8") as f:
-        nb = json.load(f)
+from PIL import Image
+
+
+def write_json_if_changed(path: Path, original, updated) -> bool:
+    """Write JSON only if the in-memory representation actually changed."""
+    if updated == original:
+        return False
+
+    with path.open("w", encoding="utf-8") as f:
+        json.dump(updated, f, indent=1, ensure_ascii=False)
+        f.write("\n")
+
+    return True
+
+
+def normalize_notebook_streams(path: Path) -> bool:
+    """
+    Canonicalize notebook outputs.
+
+    Code cells always have an 'outputs' list.
+    Non-code cells never have an 'outputs' field.
+
+    Adjacent stream outputs with the same stream name are merged.
+    """
+    with path.open(encoding="utf-8") as f:
+        notebook = json.load(f)
 
     changed = False
 
-    for cell in nb.get("cells", []):
-        # "outputs" is a code-cell field.  Do not add it to markdown/raw/etc.
-        if cell.get("cell_type") != "code":
+    for cell in notebook.get("cells", []):
+        cell_type = cell.get("cell_type")
+
+        if cell_type != "code":
+            # 'outputs' is not a valid cell field for markdown/raw cells.
             if "outputs" in cell:
                 del cell["outputs"]
                 changed = True
             continue
 
         # Canonical representation for code cells:
-        # they always have an outputs list.
+        # always have an outputs list, even when it is empty.
         outputs = cell.get("outputs", [])
 
+        # Be defensive about malformed/null output fields.
+        if not isinstance(outputs, list):
+            outputs = []
+
         merged = []
+
         for output in outputs:
             if (
                 merged
@@ -41,13 +70,19 @@ def normalize_notebook_streams(path):
                 and output.get("name") == merged[-1].get("name")
             ):
                 previous = merged[-1]
+
                 old_text = previous.get("text", [])
                 new_text = output.get("text", [])
 
                 if isinstance(old_text, str):
                     old_text = [old_text]
+                elif not isinstance(old_text, list):
+                    old_text = []
+
                 if isinstance(new_text, str):
                     new_text = [new_text]
+                elif not isinstance(new_text, list):
+                    new_text = []
 
                 previous["text"] = old_text + new_text
                 changed = True
@@ -59,13 +94,21 @@ def normalize_notebook_streams(path):
             changed = True
 
     if changed:
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(nb, f, indent=1, ensure_ascii=False)
+        with path.open("w", encoding="utf-8") as f:
+            json.dump(notebook, f, indent=1, ensure_ascii=False)
             f.write("\n")
 
     return changed
 
-def normalize_notebook_images(path: Path) -> None:
+
+def normalize_notebook_images(path: Path) -> bool:
+    """
+    Canonicalize embedded JPEG image data.
+
+    Images are re-encoded using fixed JPEG parameters. The notebook is
+    only rewritten if the resulting base64 data differs from the
+    existing data.
+    """
     with path.open(encoding="utf-8") as f:
         notebook = json.load(f)
 
@@ -75,46 +118,63 @@ def normalize_notebook_images(path: Path) -> None:
         for output in cell.get("outputs", []):
             data = output.get("data", {})
 
-            # for mime, fmt in (("image/png", "PNG"), ("image/jpeg", "JPEG")):
-            for mime, fmt in (("image/jpeg", "JPEG"),):
-                encoded_data = data.get(mime)
-                if not encoded_data:
-                    continue
+            encoded_data = data.get("image/jpeg")
+            if not encoded_data:
+                continue
 
-                encoded = (
-                    "".join(encoded_data)
-                    if isinstance(encoded_data, list)
-                    else encoded_data
+            # Notebook JSON sometimes represents binary/text data as a
+            # list of strings. Canonicalize that to one string.
+            encoded = (
+                "".join(encoded_data)
+                if isinstance(encoded_data, list)
+                else encoded_data
+            )
+
+            if not isinstance(encoded, str):
+                continue
+
+            try:
+                image_bytes = base64.b64decode(encoded, validate=True)
+            except (ValueError, TypeError):
+                # Leave malformed/non-base64 data untouched.
+                continue
+
+            with Image.open(BytesIO(image_bytes)) as image:
+                image.load()
+
+                if image.mode not in ("RGB", "L"):
+                    image = image.convert("RGB")
+
+                buffer = BytesIO()
+                image.save(
+                    buffer,
+                    format="JPEG",
+                    quality=95,
+                    subsampling=0,
+                    optimize=False,
+                    progressive=False,
                 )
-                image_bytes = base64.b64decode(encoded)
 
-                with Image.open(BytesIO(image_bytes)) as image:
-                    image.load()
+            normalized_encoded = base64.b64encode(
+                buffer.getvalue()
+            ).decode("ascii")
 
-                    buffer = BytesIO()
-                    if fmt == "JPEG":
-                        # JPEG does not support alpha; matplotlib output is
-                        # typically RGB already.
-                        if image.mode not in ("RGB", "L"):
-                            image = image.convert("RGB")
-                        image.save(
-                            buffer,
-                            format="JPEG",
-                            quality=95,
-                            subsampling=0,
-                            optimize=False,
-                            progressive=False,
-                        )
-                    else:
-                        image.save(buffer, format="PNG", optimize=False)
-
-                data[mime] = base64.b64encode(buffer.getvalue()).decode("ascii")
+            if normalized_encoded != encoded:
+                data["image/jpeg"] = normalized_encoded
+                changed = True
+            elif isinstance(encoded_data, list):
+                # Even if the decoded image is already canonical, make the
+                # JSON representation canonical too.
+                data["image/jpeg"] = encoded
                 changed = True
 
     if changed:
         with path.open("w", encoding="utf-8") as f:
             json.dump(notebook, f, indent=1, ensure_ascii=False)
             f.write("\n")
+
+    return changed
+
 
 def normalize(path: Path) -> None:
     suffix = path.suffix.lower()
@@ -124,26 +184,48 @@ def normalize(path: Path) -> None:
             ["nbstripout", "--keep-output", str(path)],
             check=True,
         )
+
         normalize_notebook_streams(path)
         normalize_notebook_images(path)
 
     elif suffix == ".png":
-        temp = path.with_name(path.name + ".tmp")
-        try:
-            with Image.open(path) as image:
-                image.save(temp, format="PNG", optimize=False)
-            os.replace(temp, path)
-        finally:
-            temp.unlink(missing_ok=True)
+        with Image.open(path) as image:
+            buffer = BytesIO()
+            image.save(buffer, format="PNG", optimize=False)
+            normalized = buffer.getvalue()
+
+        with path.open("rb") as f:
+            original = f.read()
+
+        if normalized != original:
+            temp = path.with_name(path.name + ".tmp")
+            try:
+                with temp.open("wb") as f:
+                    f.write(normalized)
+                os.replace(temp, path)
+            finally:
+                temp.unlink(missing_ok=True)
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--source", required=True, type=Path,
-                        help="Tutorial build's demos/ directory")
-    parser.add_argument("--destination", required=True, type=Path,
-                        help="Documentation source directory")
-    parser.add_argument("files", nargs="+",
-                        help="Artifact paths relative to --source")
+    parser.add_argument(
+        "--source",
+        required=True,
+        type=Path,
+        help="Tutorial build's demos/ directory",
+    )
+    parser.add_argument(
+        "--destination",
+        required=True,
+        type=Path,
+        help="Documentation source directory",
+    )
+    parser.add_argument(
+        "files",
+        nargs="+",
+        help="Artifact paths relative to --source",
+    )
     args = parser.parse_args()
 
     source = args.source.resolve()
@@ -154,7 +236,9 @@ def main() -> int:
         relative = Path(item)
 
         if relative.is_absolute() or ".." in relative.parts:
-            parser.error(f"artifact path must be relative and stay within source: {item}")
+            parser.error(
+                f"artifact path must be relative and stay within source: {item}"
+            )
 
         matches = glob.glob(str(source / item), recursive=True)
 
@@ -167,21 +251,27 @@ def main() -> int:
             src = Path(match).resolve()
 
             if not src.is_relative_to(source):
-                parser.error(f"artifact path escapes source directory: {item}")
+                parser.error(
+                    f"artifact path escapes source directory: {item}"
+                )
 
             relative_match = src.relative_to(source)
             dst = destination / relative_match
 
             if src.is_dir():
                 shutil.copytree(src, dst, dirs_exist_ok=True)
+
                 for f in dst.rglob("*"):
                     if f.is_file():
                         normalize(f)
+
                 print(f"Copied directory {relative_match}")
+
             elif src.is_file():
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(src, dst)
                 normalize(dst)
+
                 print(f"Copied {relative_match}")
 
     if missing:
