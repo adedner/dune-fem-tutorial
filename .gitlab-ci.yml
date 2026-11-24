@@ -139,8 +139,8 @@ generate-tutorial-artifacts:
     - ${DUNECONTROL} --current all
     - |
       set +e # ignore failure
-      # terminate the tutorial build after 2h30min to avoid a runner timeout and losing build artifacts
-      timeout --signal=TERM --kill-after=30s 2h30m \
+      # terminate the tutorial build after 2h30min=9000s to avoid a runner timeout and losing build artifacts
+      timeout --signal=TERM --kill-after=30s  9000s \
         cmake --build "/duneci/modules/dune-fem-tutorial/build-cmake" \
           --parallel "${DUNECI_PARALLEL:-6}" \
           --target "${targets[@]}" -- -k
@@ -229,27 +229,18 @@ generate-tutorial-artifacts:
 
       if [ -n "${UPSTREAM_COMMIT_TITLE:-}" ]; then
         MR_DESCRIPTION="$MR_DESCRIPTION Source change: $UPSTREAM_COMMIT_TITLE."
-      fi 
- 
-      if [ "$build_status" -eq 124 ] || [ "$build_status" -eq 137 ]; then
-        MR_DESCRIPTION="$MR_DESCRIPTION
-        Tutorial build time limit reached"
       fi
- 
-      MR_DESCRIPTION="$MR_DESCRIPTION
-      Targets requested:
-      ------------------
-      ${targets[*]}
-      Failed targets:
-      ---------------
-      ${failed_targets[*]}
-      Notebook verification:
-      -----------------------"
+
+      if [ "$build_status" -eq 124 ] || [ "$build_status" -eq 137 ]; then
+        MR_DESCRIPTION="$MR_DESCRIPTION Tutorial build time limit reached."
+      fi
+
+      MR_DESCRIPTION="$MR_DESCRIPTION Targets requested: ${targets[*]}. Failed targets: ${failed_targets[*]}."
 
       if [ "$verification_status" -eq 0 ]; then
-        MR_DESCRIPTION="$MR_DESCRIPTION PASSED"
+        MR_DESCRIPTION="$MR_DESCRIPTION Notebook verification: PASSED."
       else
-        MR_DESCRIPTION="$MR_DESCRIPTION FAILED"
+        MR_DESCRIPTION="$MR_DESCRIPTION Notebook verification: FAILED."
       fi
 
     - |
