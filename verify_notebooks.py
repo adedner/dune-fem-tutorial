@@ -391,13 +391,13 @@ def main():
     )
 
     parser.add_argument(
-        "nbdir",
+        "--nbdir",
         type=Path,
         help="Directory containing *_nb.ipynb files",
     )
 
     parser.add_argument(
-        "checkdir",
+        "--checkdir",
         type=Path,
         help="Directory containing *.check json files",
     )
