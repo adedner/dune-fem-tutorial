@@ -168,15 +168,24 @@ order = np.argsort(eigvals.real)
 eigvals = eigvals[order]
 eigvecs = eigvecs[:, order]
 solutions = [space.function(name = "eigenvalue"+str(i)) for i in range(num_sols)]
+
 # %% [markdown]
 # Let us again compare the computed eigenvalues with known eigenvalues.
 # %%
 eigvals.real
+
 # %%
 pairs = [ n**2 + m**2 for n in range(1,num_sols+1) for m in range(1,num_sols+1)]
 pairs.sort()
 reference_eigvals = [np.pi**2 * pair for pair in pairs[:num_sols] ]
 reference_eigvals
+
+# %% [markdown]
+# And print the relative errors:
+
+# %% {"verification": ("rel-error","equality")}
+print( [f"{abs((sol-ref)/ref):.6g}" for sol,ref in zip(eigvals.real,reference_eigvals)] )
+
 # %% [markdown]
 # %%
 for k in range(num_sols):

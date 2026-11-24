@@ -66,6 +66,7 @@ pairs = [ n**2 + m**2 for n in range(1,num_sols+1) for m in range(1,num_sols+1)]
 pairs.sort()
 reference_eigvals = [np.pi**2 * pair for pair in pairs[:num_sols] ]
 reference_eigvals
+print( [f"{abs((sol-ref)/ref):.6g}" for sol,ref in zip(eigvals.real,reference_eigvals)] )
 for k in range(num_sols):
     solutions[k].as_numpy[:] = eigvecs[:,k].real
 # gridView.writeVTK( "Dirichlet_Eigenvalues", pointdata = solutions )
