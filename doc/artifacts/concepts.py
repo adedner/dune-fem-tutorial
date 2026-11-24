@@ -134,7 +134,7 @@ gridView.plot()
 # can also directly handle UFL expression.
 # We can for example integrate a UFL expression over the grid:
 
-# %%
+# %% {"verification": ("integral1","equality")}
 from ufl import SpatialCoordinate
 from dune.ufl import cell
 x = SpatialCoordinate(cell(2))
@@ -189,7 +189,7 @@ gridView.writeVTK('exact', pointdata={'exact': exact})
 #
 # In the next example the ``gridView`` argument is required:
 
-# %%
+# %% {"verification": ("mass1","equality")}
 from dune.fem.function import gridFunction
 exact_gf = gridFunction(exact, gridView, name="ufl")
 mass = 0
@@ -217,7 +217,7 @@ def exactLocal(element,xLocal):
 # We can use the same approach but with a function using global
 # coordinates but can then be used like any other grid function:
 
-# %%
+# %% {"verification": ("mass2","equality")}
 @gridFunction(gridView,name="callback",order=1)
 def exactGlobal(x):
     return 1/2.*(x[0]**2+x[1]**2) - 1/3*(x[0]**3 - x[1]**3) + 1
@@ -383,7 +383,7 @@ u_h_n.assign( u_h )
 # All the things we did above with grid functions can be done with discrete
 # functions, e.g., evaluate locally
 
-# %%
+# %% {"verification": ("mass3","equality")}
 localUh = u_h.localFunction()
 mass = 0
 for element in gridView.elements:
@@ -443,7 +443,7 @@ u_h.axpy(2,u_h_n)
 # We started with `u_h_n=u_h` so after these changes each dof in
 # `u_h` should be seven times its original value
 
-# %%
+# %% {"verification": ("dofs","equality")}
 for d in u_h.dofVector:
     print(d,end=", ")
 print()
@@ -557,7 +557,7 @@ print("Number of elements:",gridView.size(0),
 # the ``model`` attribute only changes it within that model and not globally.
 #
 
-# %%
+# %% {"verification": ("coeffs","equality")}
 print(scheme.model.mass, alpha.value)
 scheme.model.mass = 2
 print(scheme.model.mass, alpha.value)
@@ -568,7 +568,7 @@ print(scheme.model.mass, alpha.value)
 # Note that now $\alpha=0$ so we have the correct exact solution and can
 # compute the errors:
 
-# %%
+# %% {"verification": ("error1","equality")}
 scheme.solve(target = u_h)
 
 h1error = dot(grad(u_h - exact), grad(u_h - exact))
@@ -728,7 +728,7 @@ h1error = gridFunction(dot(grad(u_h - exact_end), grad(u_h - exact_end)), name="
 # time step. We keep this constant and set it to $0.002$ at the beginning
 # of the simulation. This value could be changed in each time step:
 
-# %%
+# %% {"verification": ("error2","equality")}
 dt.value = 0.01
 time = 0
 u_h.interpolate(initial)
@@ -748,7 +748,7 @@ gridView.writeVTK('forchheimer', pointdata={'u': u_h, 'l2error': l2error, 'h1err
 # %% [markdown]
 # We can refine the grid once and recompute the solution on the finer grid.
 
-# %%
+# %% {"verification": ("error3","equality")}
 globalRefine(1, gridView.hierarchicalGrid)
 dt.value /= 2
 u_h.interpolate(initial)
@@ -770,7 +770,7 @@ u_h.plot()
 # **experimental order of convergence** (convergence should be cubic for
 # $L^2$-error and quadratic for the $H^1$-error:
 
-# %%
+# %% {"verification": ("eoc","equality")}
 eocs = [ round(np.log(fine/coarse)/np.log(0.5),2)
          for fine,coarse in zip(errorsFine,errors) ]
 print("EOCs:",eocs)
