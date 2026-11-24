@@ -1,3 +1,42 @@
+spec:
+  inputs:
+    manual-targets:
+      type: array
+      default: []
+      options:
+        - all
+        - backuprestore
+        - biharmonic_IPC0
+        - boundary
+        - concepts
+        - cppfunctions
+        - crystal
+        - cylinder
+        - discontinuousgalerkin
+        - dune-corepy
+        - dune-fempy
+        - elasticity
+        - evalues_laplace
+        - fieldsplitStokes
+        - filteredgridview
+        - laplace-adaptive
+        - laplace-dwr
+        - laplace-dwr-algorithm
+        - lineplot
+        - mcf
+        - mcf-algorithm
+        - mixed_poisson
+        - monolithicStokes
+        - othergrids
+        - parallelization
+        - solversExternal
+        - solversInternal
+        - spiral
+        - uzawa-scipy
+        - wave
+      description: "Additional tutorial targets to build."
+---
+
 stages:
   - generate
 
@@ -16,18 +55,8 @@ generate-tutorial-artifacts:
   image: registry.dune-project.org/docker/ci/ubuntu:26.04
   tags: [duneci]
 
-  rules:
-    # Manually started through GitLab UI.
-    - if: '$CI_PIPELINE_SOURCE == "web"'
-    # Triggered by dune-fem-tutorial using CI_JOB_TOKEN.
-    - if: '$CI_PIPELINE_SOURCE == "pipeline"'
-    # Allow for a weekly scheduled pipeline
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'
-    # All other pipeline types: do not generate artifacts.
-    - when: never
-
   variables:
-    TARGETS: "tutorial"
+    TARGETS: "" # empty TARGETS and empty manual-targets -> build full tutorial
     DUNE_CONTROL_PATH: /duneci/modules:$CI_PROJECT_DIR
     DUNECI_TEST_INSTALL: "1"
     DUNE_CMAKE_FLAGS:  "-DCMAKE_CXX_FLAGS='-Wall -DNDEBUG -O3' -DCMAKE_VERBOSE_MAKEFILE:BOOL=ON -DDUNE_MAX_TEST_CORES=6 -DCMAKE_DISABLE_FIND_PACKAGE_LATEX=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_Alberta=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_Vc=TRUE -DCMAKE_DISABLE_DOCUMENTATION=TRUE"
@@ -35,6 +64,21 @@ generate-tutorial-artifacts:
     # adding this actually leads to the test failure seen in the core modules
     # don't know why this is required here but not for core modules - magic?
     DUNECI_PARALLEL:    "6"
+
+  rules:
+    # Manually started through GitLab UI.
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+    # Triggered by dune-fem-tutorial using CI_JOB_TOKEN.
+    - if: '$CI_PIPELINE_SOURCE == "pipeline"'
+
+    # Allow for a weekly scheduled pipeline.
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      variables:
+        TARGETS: "tutorial"
+
+    # All other pipeline types: do not generate artifacts.
+    - when: never
 
   before_script:
     - |
@@ -121,15 +165,39 @@ generate-tutorial-artifacts:
     # Determine the tutorial targets
     # ------------------------------------------------------------
     - |
-      if [ "${TARGETS}" = "tutorial" ]; then
+      all_tutorial_targets()
+      {
         mapfile -t targets < /duneci/modules/dune-fem-tutorial/demos/tutorial-targets.txt
-      else
+      }
+
+      # Convert the manual array input to a Bash array.
+      manual_targets_json='$[[ inputs.manual-targets ]]'
+      mapfile -t manual_targets < <(
+        python3 -c 'import json, sys; print(*json.load(sys.stdin), sep="\n")' \
+          <<< "$manual_targets_json"
+      )
+
+      # Start with the targets supplied through TARGETS.
+      if [ "${TARGETS}" = "tutorial" ]; then
+        all_tutorial_targets
+      elif [ -n "${TARGETS}" ]; then
         read -r -a targets <<< "${TARGETS}"
+      else
+        targets=()
       fi
+
+      # "all" overrides any individual selection.
+      if printf '%s\n' "${manual_targets[@]}" | grep -qx "all"; then
+        all_tutorial_targets
+      else
+        targets+=("${manual_targets[@]}")
+      fi
+
+      # An empty web invocation means "all".
       if [ "${#targets[@]}" -eq 0 ]; then
-        echo "TARGETS must contain at least one target."
-        exit 1
+        all_tutorial_targets
       fi
+
       echo "Tutorial targets:"
       printf '  %s\n' "${targets[@]}"
 
