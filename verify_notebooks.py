@@ -303,7 +303,6 @@ def junit_failure_message(item):
         f"Actual:   {item['actual']!r}"
     )
 
-
 def write_junit_report(path, results):
     """Write JUnit XML for GitLab."""
     total = 0
@@ -323,7 +322,10 @@ def write_junit_report(path, results):
             testcase = ET.SubElement(
                 suite,
                 "testcase",
-                {"name": error},
+                {
+                    "classname": result["path"].name,
+                    "name": error,
+                },
             )
             ET.SubElement(
                 testcase,
@@ -338,7 +340,10 @@ def write_junit_report(path, results):
             testcase = ET.SubElement(
                 suite,
                 "testcase",
-                {"name": item["identifier"]},
+                {
+                    "classname": result["path"].name,
+                    "name": item["identifier"],
+                },
             )
 
             total += 1
@@ -363,7 +368,6 @@ def write_junit_report(path, results):
         encoding="utf-8",
         xml_declaration=True,
     )
-
 
 def get_notebooks(directory, targets):
     """Return the notebooks to verify."""
