@@ -51,7 +51,7 @@ version.
 ## Generating artifacts in CI environment locally
 
 There are two scripts provided that make is possible to generate tutorial
-artifacts locally within the CI container enviornment. To setup everything
+artifacts locally within the CI container environment. To setup everything
 run
 ```
 IMAGE=ubuntu:26.04 ./setupCI.sh
