@@ -302,7 +302,8 @@ f.plot(level=3,xlim=[0,0.4], ylim=[0,0.4])
 #
 # We can now use the quadrature rules discuss at the beginning of this
 # chapter to compute the integral over each element of the grid function.
-# %%
+
+# %% {"verification": ("integral1","equality")}
 from dune.geometry import quadratureRules
 rules = quadratureRules(5)
 integral = 0
@@ -318,7 +319,8 @@ print("integral of function 'f':",integral)
 # computation of integrals since this is an important component of many
 # grid based schemes. Especially, using vectorization can greatly reduce
 # the complexity of the above loop:
-# %%
+
+# %% {"verification": ("integral2","equality")}
 integral = 0
 for e in aluView.elements:
     # obtain numpy arrays containing the points and weights and then call
@@ -331,7 +333,8 @@ print("integral of function 'f':",integral)
 
 # %% [markdown]
 # Now a vector valued function
-# %%
+
+# %% {"verification": ("integral3","equality")}
 # an easy case
 dimR = 2
 @dune.fem.function.gridFunction(aluView, name="g", order=3)
@@ -423,7 +426,7 @@ def p12dEvaluate(e, x):
 # We can use a grid function to compute the error of the Lagrange
 # interpolation at the barycenter of each triangle:
 
-# %%
+# %% {"verification": ("max-value","equality")}
 @dune.fem.function.gridFunction(aluView, name="error", order=3)
 def error(e, x):
     return abs(p12dEvaluate(e, x)-f(e, x))
