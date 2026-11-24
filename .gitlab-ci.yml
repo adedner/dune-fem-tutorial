@@ -207,11 +207,14 @@ generate-tutorial-artifacts:
     - ${DUNECONTROL} --current all
     - |
       set +e # ignore failure
+      echo "Available CPUs: $(nproc)"
+      echo "CPU quota: $(cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo 'unknown')"
+      echo "Parallel jobs requested ${DUNECI_PARALLEL:-6}"
       # terminate the tutorial build after 2h30min=9000s to avoid a runner timeout and losing build artifacts
       timeout --signal=TERM --kill-after=30s  9000s \
         cmake --build "/duneci/modules/dune-fem-tutorial/build-cmake" \
           --parallel "${DUNECI_PARALLEL:-6}" \
-          --target "${targets[@]}" -- -k
+          --target "${targets[@]}" -- -k --debug=j
       build_status=$?
       echo "Tutorial build exit status: $build_status"
       set -e
@@ -289,27 +292,51 @@ generate-tutorial-artifacts:
       git commit -m "$COMMIT_MSG"
 
     - |
-      MR_DESCRIPTION="Automatically generated tutorial artifacts."
+      MR_DESCRIPTION="## Tutorial artifacts"
 
       if [ -n "${UPSTREAM_COMMIT_URL:-}" ]; then
-        MR_DESCRIPTION="$MR_DESCRIPTION Source commit: $UPSTREAM_COMMIT_URL."
+        MR_DESCRIPTION="$MR_DESCRIPTION
+
+      **Source commit:** $UPSTREAM_COMMIT_URL"
       fi
 
       if [ -n "${UPSTREAM_COMMIT_TITLE:-}" ]; then
-        MR_DESCRIPTION="$MR_DESCRIPTION Source change: $UPSTREAM_COMMIT_TITLE."
+        MR_DESCRIPTION="$MR_DESCRIPTION
+
+      **Source change:** $UPSTREAM_COMMIT_TITLE"
       fi
 
       if [ "$build_status" -eq 124 ] || [ "$build_status" -eq 137 ]; then
-        MR_DESCRIPTION="$MR_DESCRIPTION Tutorial build time limit reached."
+        MR_DESCRIPTION="$MR_DESCRIPTION
+
+      ## Build status
+
+      Tutorial build time limit reached."
       fi
 
-      MR_DESCRIPTION="$MR_DESCRIPTION Targets requested: ${targets[*]}. Failed targets: ${failed_targets[*]}."
+      MR_DESCRIPTION="$MR_DESCRIPTION
+
+      ## Targets
+
+      **Requested:** ${targets[*]}
+
+      **Failed:** ${failed_targets[*]:-none}
+
+      ## Notebook verification"
 
       if [ "$verification_status" -eq 0 ]; then
-        MR_DESCRIPTION="$MR_DESCRIPTION Notebook verification: PASSED."
+        MR_DESCRIPTION="$MR_DESCRIPTION
+
+      **Status:** PASSED"
       else
-        MR_DESCRIPTION="$MR_DESCRIPTION Notebook verification: FAILED."
+        MR_DESCRIPTION="$MR_DESCRIPTION
+
+      **Status:** FAILED"
       fi
+
+      MR_DESCRIPTION="$MR_DESCRIPTION
+
+      [View pipeline]($CI_PIPELINE_URL)"
 
     - |
       if [ "$build_status" -eq 0 ] \
@@ -323,10 +350,12 @@ generate-tutorial-artifacts:
       fi
 
     - |
+      MR_DESCRIPTION_FOR_PUSH="${MR_DESCRIPTION//$'\n'/\\n}"
+
       printf 'verification_status=%q\n' "$verification_status"
       printf 'build_status=%q\n' "$build_status"
       printf 'failed_targets=%q\n' "${failed_targets[*]}"
-      printf 'MR_DESCRIPTION=%q\n' "$MR_DESCRIPTION"
+      printf 'MR_DESCRIPTION=%q\n' "$MR_DESCRIPTION_FOR_PUSH"
 
     - |
       git push \
@@ -335,7 +364,7 @@ generate-tutorial-artifacts:
         "${automerge[@]}" \
         -o "merge_request.target=${CI_COMMIT_BRANCH}" \
         -o merge_request.remove_source_branch \
-        -o "merge_request.description=$MR_DESCRIPTION" \
+        -o "merge_request.description=$MR_DESCRIPTION_FOR_PUSH" \
            "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" \
            "HEAD:${BRANCH}"
 

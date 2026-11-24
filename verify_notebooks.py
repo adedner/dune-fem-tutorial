@@ -318,38 +318,40 @@ def write_junit_report(path, results):
             {"name": result["path"].name},
         )
 
-        for error in result["errors"]:
-            testcase = ET.SubElement(
-                suite,
-                "testcase",
-                {
-                    "classname": result["path"].name,
-                    "name": error,
-                },
-            )
-            ET.SubElement(
-                testcase,
-                "error",
-                {"message": error},
-            )
+        failed_checks = [
+            item for item in result["checks"]
+            if item["status"] == "fail"
+        ]
 
-            total += 1
-            errors += 1
+        if result["errors"]:
+            for error in result["errors"]:
+                testcase = ET.SubElement(
+                    suite,
+                    "testcase",
+                    {
+                        "classname": result["path"].name,
+                        "name": error,
+                    },
+                )
+                ET.SubElement(
+                    testcase,
+                    "error",
+                    {"message": error},
+                )
 
-        for item in result["checks"]:
-            testcase = ET.SubElement(
-                suite,
-                "testcase",
-                {
-                    "classname": result["path"].name,
-                    "name": item["identifier"],
-                },
-            )
+                total += 1
+                errors += 1
 
-            total += 1
-
-            if item["status"] == "fail":
-                failures += 1
+        elif failed_checks:
+            for item in failed_checks:
+                testcase = ET.SubElement(
+                    suite,
+                    "testcase",
+                    {
+                        "classname": result["path"].name,
+                        "name": item["identifier"],
+                    },
+                )
 
                 failure = ET.SubElement(
                     testcase,
@@ -357,6 +359,22 @@ def write_junit_report(path, results):
                     {"message": "verification output differs"},
                 )
                 failure.text = junit_failure_message(item)
+
+                total += 1
+                failures += 1
+
+        else:
+            # The notebook passed all verification checks.
+            testcase = ET.SubElement(
+                suite,
+                "testcase",
+                {
+                    "classname": result["path"].name,
+                    "name": "notebook",
+                },
+            )
+
+            total += 1
 
     suites.set("tests", str(total))
     suites.set("failures", str(failures))
