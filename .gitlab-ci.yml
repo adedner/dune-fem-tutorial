@@ -242,10 +242,7 @@ generate-tutorial-artifacts:
       ${targets[*]}
       Failed targets:
       ---------------
-      ${failed_targets[*]}"
-
-    - |
-      MR_DESCRIPTION="$MR_DESCRIPTION
+      ${failed_targets[*]}
       Notebook verification:
       -----------------------"
 
@@ -265,6 +262,12 @@ generate-tutorial-artifacts:
         automerge=()
         exit_status=1
       fi
+
+    - |
+      printf 'verification_status=%q\n' "$verification_status"
+      printf 'build_status=%q\n' "$build_status"
+      printf 'failed_targets=%q\n' "${failed_targets[*]}"
+      printf 'MR_DESCRIPTION=%q\n' "$MR_DESCRIPTION"
 
     - |
       git push \
