@@ -57,8 +57,8 @@ l = dot(x,x)*v * dx
 scheme = solutionScheme(a == l, solver='cg')
 u_h.clear() # set u_h to zero as initial guess for the Newton solver
 info = scheme.solve(target=u_h)
-info.pop("timing")
-print(info)
+assert info["converged"]
+print(f"linear/nonlinear iterations: {info['linear_iterations']}/{info['iterations']}")
 u_h.plot()
 exact = 1/2*(x[0]**2+x[1]**2) - 1/3*(x[0]**3 - x[1]**3) + 1
 a  = ( inner(grad(u),grad(v)) + (1+u)**2*u*v ) * dx
@@ -70,7 +70,7 @@ loops = 2
 for eocLoop in range(loops):
     u_h.interpolate(0)
     info = scheme.solve(target=u_h)
-    info.pop("timing")
+    assert info["converged"]
     errors_old = errors
     l2error, h1error = dot(u_h-exact, u_h-exact), dot(grad(u_h-exact), grad(u_h-exact))
     errors = [np.sqrt(e) for e in integrate([l2error,h1error])]
@@ -80,7 +80,7 @@ for eocLoop in range(loops):
         eocs = [ round(np.log(e/e_old)/np.log(0.5),2) for e,e_old in zip(errors,errors_old) ]
     print("step:", eocLoop, ", size:", gridView.size(0))
     print("\t\t L^2, H^1 error:",'{:0.5e}, {:0.5e}'.format(*errors),", eocs =", eocs)
-    print("\t\t solver info=",info)
+    print(f"\t\t solver info: linear/nonlinear iterations: {info['linear_iterations']}/{info['iterations']}")
     u_h.plot()
     if eocLoop < loops-1:
         gridView.hierarchicalGrid.globalRefine(1)

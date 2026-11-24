@@ -266,7 +266,8 @@ solution.plot(gridLines=None)
 # %%
 L, W = 1, 0.2
 
-beamGrid = dune.vem.polyGrid( dune.vem.voronoiCells([[0,0],[L,W]], 120) )
+beamGrid = dune.vem.polyGrid( dune.vem.voronoiCells([[0,0],[L,W]], 120,
+                              lloyd=100, load="vemdemo_beam_seeds") )
 indexSet = beamGrid.indexSet
 @gridFunction(beamGrid, name="cells")
 def polygons(en,x):
@@ -361,7 +362,8 @@ ncC1testSpaces = [ [0], [order-3,order-2], [order-4] ]
 #       'exact' is smooth enough.
 
 # %%
-polyGrid = dune.vem.polyGrid( dune.vem.voronoiCells([[0,0],[1,1]], 50, lloyd=100) )
+polyGrid = dune.vem.polyGrid( dune.vem.voronoiCells([[0,0],[1,1]], 50,
+                                    lloyd=100, load="vemdemo_biharmonic_seeds") )
 space = dune.vem.vemSpace( polyGrid, order=order, testSpaces=ncC1testSpaces)
 
 x = SpatialCoordinate(space)

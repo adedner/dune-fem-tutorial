@@ -123,11 +123,14 @@ while t.value < 2.15:
         tau.value = 5e-02
     df_n.assign(df)
     info = scheme.solve(target=df)
+    assert info["converged"]
     t.value += tau
     count += 1
     if count % 10 == 0:
         df.plot(figure=(fig,330+pos),colorbar=None,clim=[-1,1])
         energy = dune.fem.integrate(Eint(df),order=3)
-        info.pop("timing")
-        print("[",pos,"]",t.value,tau.value,energy,info,flush=True)
+        print("[",pos,"]",t.value,tau.value,
+              f"energy={energy:.6g}",
+              f"linear/nonlinear iterations: {info['linear_iterations']}/{info['iterations']}",
+              flush=True)
         pos += 1

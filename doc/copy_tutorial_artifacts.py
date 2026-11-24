@@ -16,18 +16,6 @@ from pathlib import Path
 from PIL import Image
 
 
-def write_json_if_changed(path: Path, original, updated) -> bool:
-    """Write JSON only if the in-memory representation actually changed."""
-    if updated == original:
-        return False
-
-    with path.open("w", encoding="utf-8") as f:
-        json.dump(updated, f, indent=1, ensure_ascii=False)
-        f.write("\n")
-
-    return True
-
-
 def normalize_notebook_streams(path: Path) -> bool:
     """
     Canonicalize notebook outputs.
@@ -63,6 +51,14 @@ def normalize_notebook_streams(path: Path) -> bool:
         merged = []
 
         for output in outputs:
+            if output.get("output_type") == "stream":
+                text = output.get("text", [])
+                if isinstance(text, list):
+                    output["text"] = ["".join(text)]
+                elif isinstance(text, str):
+                    output["text"] = [text]
+                else:
+                    output["text"] = []
             if (
                 merged
                 and output.get("output_type") == "stream"
@@ -70,21 +66,20 @@ def normalize_notebook_streams(path: Path) -> bool:
                 and output.get("name") == merged[-1].get("name")
             ):
                 previous = merged[-1]
-
                 old_text = previous.get("text", [])
                 new_text = output.get("text", [])
 
-                if isinstance(old_text, str):
-                    old_text = [old_text]
-                elif not isinstance(old_text, list):
-                    old_text = []
+                if isinstance(old_text, list):
+                    old_text = "".join(old_text)
+                elif not isinstance(old_text, str):
+                    old_text = ""
 
-                if isinstance(new_text, str):
-                    new_text = [new_text]
-                elif not isinstance(new_text, list):
-                    new_text = []
+                if isinstance(new_text, list):
+                    new_text = "".join(new_text)
+                elif not isinstance(new_text, str):
+                    new_text = ""
 
-                previous["text"] = old_text + new_text
+                previous["text"] = [old_text + new_text]
                 changed = True
             else:
                 merged.append(output)

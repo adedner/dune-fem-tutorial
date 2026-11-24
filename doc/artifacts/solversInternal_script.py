@@ -26,7 +26,8 @@ bg = dot(grad(exact),n)*v*ds
 def printResult(method,error,info):
     print(method,"L^2, H^1 error:",'{:0.5e}, {:0.5e}'.format(
                  *[ numpy.sqrt(e) for e in integrate([error**2,inner(grad(error),grad(error))]) ]),
-          "\n\t","solver info=",info,flush=True)
+          f"\n\t solver info: linear/nonlinear iterations: {info['linear_iterations']}/{info['iterations']}",
+          flush=True)
 scheme = galerkin(a == bf+bg, solver='cg',
                   parameters={"linear.preconditioning.method":"jacobi",
                               "nonlinear.forcing":"eisenstatwalker",
@@ -36,7 +37,6 @@ scheme = galerkin(a == bf+bg, solver='cg',
                  )
 u_h.interpolate(2)               # start with the boundary conditions at the top
 info = scheme.solve(target=u_h)
-info.pop("timing")
 printResult("Default",u_h-exact,info)
 u_h.plot()
 class Scheme1:
@@ -118,12 +118,10 @@ sc  = galerkin(model==0, solver="cg",
 sol = space.interpolate(0, name="u_h")
 jac = linearized(sc, parameters={ "method":"gmres", "gmres.restart":100, })
 info = jac.solve(target=sol)
-info.pop("timing")
-print(info,flush=True)
+print(f"linear/nonlinear iterations: {info['linear_iterations']}/{info['iterations']}",flush=True)
 sol.clear()
 info = sc.solve(target=sol)
-info.pop("timing")
-print(info,flush=True)
+print(f"linear/nonlinear iterations: {info['linear_iterations']}/{info['iterations']}",flush=True)
 model = ( inner(grad(u), grad(v)) - 15*conditional(dot(x,x)<0.6,1.,0.) * v ) * dx
 dbcs  = [ DirichletBC(space,-1,1), DirichletBC(space, 1,2) ]
 op  = galerkin([model==0, *dbcs], space)
@@ -160,7 +158,6 @@ if petsc:
                            parameters={"linear.preconditioning.method":"ilu"})
     uPetsc_h = spacePetsc.interpolate(2, name='u_h')
     info = schemePetsc.solve(target=uPetsc_h)
-    info.pop("timing")
     printResult("PETSc",uPetsc_h-exact,info)
 spaceIstl = lagrange(gridView, order=2, storage='istl')
 # We use an amg preconditioner:
@@ -168,7 +165,6 @@ schemeIstl = galerkin(a == bf+bg, solver=("istl","cg"),
                       parameters={"linear.preconditioning.method":"amg-jacobi"})
 u_h.interpolate(2)
 info = schemeIstl.solve(target=u_h)
-info.pop("timing")
 printResult("Dune-Istl",u_h-exact,info)
 gridView = structuredGrid([0, 0], [1, 1], [200, 200])
 space = lagrange(gridView, order=1)

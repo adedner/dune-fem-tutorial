@@ -20,7 +20,12 @@ v = TestFunction(space)
 A = assemble( inner(grad(u),grad(v))*dx ).as_numpy
 M = assemble( inner(u,v)*dx ).as_numpy
 num_sols = 10
-eigvals, eigvecs = eigs(A, M = M, sigma = 0, k = num_sols)
+v0 = np.ones(A.shape[0])
+v0 /= np.linalg.norm(v0)
+eigvals, eigvecs = eigs(A, M = M, v0 = v0, sigma = 0, k = num_sols)
+order = np.argsort(eigvals.real)
+eigvals = eigvals[order]
+eigvecs = eigvecs[:, order]
 eigvals.real
 pairs = [ n**2 + m**2 for n in range(num_sols) for m in range(num_sols)]
 pairs.sort()
@@ -49,7 +54,12 @@ chi_interior = np.ones(N)
 chi_interior[dirichlet_zero_dofs] = 0.0
 D = sps.spdiags(chi_interior, [0], N, N).tocsr()
 M = D * M * D
-eigvals, eigvecs = eigs(A, M = M, sigma = 0, k = num_sols)
+v0 = np.ones(A.shape[0])
+v0 /= np.linalg.norm(v0)
+eigvals, eigvecs = eigs(A, M = M, v0 = v0, sigma = 0, k = num_sols)
+order = np.argsort(eigvals.real)
+eigvals = eigvals[order]
+eigvecs = eigvecs[:, order]
 solutions = [space.function(name = "eigenvalue"+str(i)) for i in range(num_sols)]
 eigvals.real
 pairs = [ n**2 + m**2 for n in range(1,num_sols+1) for m in range(1,num_sols+1)]

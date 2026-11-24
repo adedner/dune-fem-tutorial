@@ -57,7 +57,8 @@ bg = dot(grad(exact),n)*v*ds
 def printResult(method,error,info):
     print(method,"L^2, H^1 error:",'{:0.5e}, {:0.5e}'.format(
                  *[ numpy.sqrt(e) for e in integrate([error**2,inner(grad(error),grad(error))]) ]),
-          "\n\t","solver info=",info,flush=True)
+          f"\n\t solver info: linear/nonlinear iterations: {info['linear_iterations']}/{info['iterations']}",
+          flush=True)
 
 # %% [markdown]
 # When creating a scheme, it is possible to set the linear solver as well as
@@ -94,7 +95,6 @@ scheme = galerkin(a == bf+bg, solver='cg',
 # %%
 u_h.interpolate(2)               # start with the boundary conditions at the top
 info = scheme.solve(target=u_h)
-info.pop("timing")
 printResult("Default",u_h-exact,info)
 u_h.plot()
 
@@ -219,8 +219,7 @@ sc  = galerkin(model==0, solver="cg",
 sol = space.interpolate(0, name="u_h")
 jac = linearized(sc, parameters={ "method":"gmres", "gmres.restart":100, })
 info = jac.solve(target=sol)
-info.pop("timing")
-print(info,flush=True)
+print(f"linear/nonlinear iterations: {info['linear_iterations']}/{info['iterations']}",flush=True)
 
 # %% [markdown]
 # Since we setup the `scheme` using `solver="cg"` calling the `solve`
@@ -231,8 +230,7 @@ print(info,flush=True)
 # %%
 sol.clear()
 info = sc.solve(target=sol)
-info.pop("timing")
-print(info,flush=True)
+print(f"linear/nonlinear iterations: {info['linear_iterations']}/{info['iterations']}",flush=True)
 
 # %% [markdown]
 # .. tip:: since the problem is linear the Newton method produces no real overhead.
@@ -352,7 +350,6 @@ if petsc:
                            parameters={"linear.preconditioning.method":"ilu"})
     uPetsc_h = spacePetsc.interpolate(2, name='u_h')
     info = schemePetsc.solve(target=uPetsc_h)
-    info.pop("timing")
     printResult("PETSc",uPetsc_h-exact,info)
 
 # %% [markdown]
@@ -374,7 +371,6 @@ schemeIstl = galerkin(a == bf+bg, solver=("istl","cg"),
                       parameters={"linear.preconditioning.method":"amg-jacobi"})
 u_h.interpolate(2)
 info = schemeIstl.solve(target=u_h)
-info.pop("timing")
 printResult("Dune-Istl",u_h-exact,info)
 
 # %% [markdown]
