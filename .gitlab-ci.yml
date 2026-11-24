@@ -19,10 +19,10 @@ generate-tutorial-artifacts:
   rules:
     # Manually started through GitLab UI.
     - if: '$CI_PIPELINE_SOURCE == "web"'
-
     # Triggered by dune-fem-tutorial using CI_JOB_TOKEN.
     - if: '$CI_PIPELINE_SOURCE == "pipeline"'
-
+    # Allow for a weekly scheduled pipeline
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
     # All other pipeline types: do not generate artifacts.
     - when: never
 
@@ -70,33 +70,28 @@ generate-tutorial-artifacts:
 
   script:
     - |
-      git config --global --add safe.directory "$CI_PROJECT_DIR"
-      git config --local user.name "${UPSTREAM_USER_NAME:-${GITLAB_USER_NAME:-GitLab CI}}"
-      git config --local user.email "${UPSTREAM_USER_EMAIL:-${GITLAB_USER_EMAIL:-gitlab-ci@example.invalid}}"
-
-    - |
       if [ -z "${CI_COMMIT_BRANCH:-}" ]; then
         echo "Run this job from a branch pipeline so the MR target is known."
         exit 1
       fi
-
-    - BRANCH="tutorial-artifacts-$(date -u +%Y%m%d-%H%M%S)"
-    - git switch -c "$BRANCH"
-  
-    - read -r -a targets <<< "$TARGETS"
-
-    - |
-      if [ "${#targets[@]}" -eq 0 ]; then
-        echo "TARGETS must contain at least one target."
-        exit 1
-      fi
-
+    # check for dune-common
     - python -m pip show dune-common
 
-    # make sure the correct python is used to build the notebooks
-    - python -m ipykernel install --user --name python3 --display-name "Python 3"
-    - jupyter kernelspec list
+    # ------------------------------------------------------------
+    # Setup environment
+    # ------------------------------------------------------------
+    # set information for final git MR creation
+    - |
+      git config --global --add safe.directory "$CI_PROJECT_DIR"
+      git config --local user.name "${UPSTREAM_USER_NAME:-${GITLAB_USER_NAME:-GitLab CI}}"
+      git config --local user.email "${UPSTREAM_USER_EMAIL:-${GITLAB_USER_EMAIL:-gitlab-ci@example.invalid}}"
 
+    # make sure the correct python is used to build the notebooks
+    - |
+      python -m ipykernel install --user --name python3 --display-name "Python 3"
+      jupyter kernelspec list
+
+    # get dunecontrol
     - |
       DUNECONTROL=dunecontrol
       if [[ -x bin/dunecontrol ]]; then
@@ -104,18 +99,44 @@ generate-tutorial-artifacts:
       elif [[ -x $CI_PROJECT_DIR/modules/bin/dunecontrol ]]; then
         DUNECONTROL=$CI_PROJECT_DIR/modules/bin/dunecontrol
       fi
+
+    # some more variables for the build process
     - |
       parallel_opts=
       if [[ -v DUNECI_PARALLEL ]]; then
         echo "Parallel run with ${DUNECI_PARALLEL} processes"
         parallel_opts="-j${DUNECI_PARALLEL}"
       fi
-    - export OMPI_MCA_rmaps_base_oversubscribe=1
-    - export OMPI_MCA_mpi_yield_when_idle=1
-    - export OMPI_MCA_btl_base_warn_component_unused=0
+      export OMPI_MCA_rmaps_base_oversubscribe=1
+      export OMPI_MCA_mpi_yield_when_idle=1
+      export OMPI_MCA_btl_base_warn_component_unused=0
 
+    # ------------------------------------------------------------
+    # Create a new local branch for the MR
+    # ------------------------------------------------------------
+    - BRANCH="tutorial-artifacts-$(date -u +%Y%m%d-%H%M%S)"
+    - git switch -c "$BRANCH"
+  
+    # ------------------------------------------------------------
+    # Determine the tutorial targets
+    # ------------------------------------------------------------
+    - |
+      if [ "${TARGETS}" = "tutorial" ]; then
+        mapfile -t targets < /duneci/modules/dune-fem-tutorial/demos/tutorial-targets.txt
+      else
+        read -r -a targets <<< "${TARGETS}"
+      fi
+      if [ "${#targets[@]}" -eq 0 ]; then
+        echo "TARGETS must contain at least one target."
+        exit 1
+      fi
+      echo "Tutorial targets:"
+      printf '  %s\n' "${targets[@]}"
+
+    # ------------------------------------------------------------
+    # Build the requested tutorial targets
+    # ------------------------------------------------------------
     - ${DUNECONTROL} --current all
-
     - |
       set +e # ignore failure
       # terminate the tutorial build after 2h30min to avoid a runner timeout and losing build artifacts
@@ -127,6 +148,9 @@ generate-tutorial-artifacts:
       echo "Tutorial build exit status: $build_status"
       set -e
 
+    # ------------------------------------------------------------
+    # Collect failed targets
+    # ------------------------------------------------------------
     - |
       failed_targets=()
       if [[ "${targets[0]}" == "tutorial" ]]; then
@@ -148,15 +172,45 @@ generate-tutorial-artifacts:
         done
       fi
 
+    # ------------------------------------------------------------
+    # Normalize and merge the tutorial artifacts
+    # ------------------------------------------------------------
     - cmake --build build-cmake --target merge-tutorial
 
-    # Commit only generated artifacts, then push a new branch and open an MR which is set to automerge
-    - git add doc/artifacts
+
+    # ------------------------------------------------------------
+    # Verify the generated notebooks
+    #
+    # Only the notebooks corresponding to the selected TARGETS
+    # are included in the JUnit report.
+    #
+    # New verification IDs are added to their *_check.json files.
+    # Existing mismatches fail the job.
+    # ------------------------------------------------------------
+    - |
+      set +e
+      python verify_notebooks.py \
+        --nbdir doc/artifacts \
+        --checkdir doc/checks \
+        --targets "${targets[@]}" \
+        --junit notebook-verification.xml
+      verification_status=$?
+      set -e
+      echo "Notebook verification exit status: $verification_status"
+
+    # ------------------------------------------------------------
+    # Commit only generated artifacts and updated check files
+    # ------------------------------------------------------------
+    - git add doc/artifacts doc/checks
     - |
       if git diff --cached --quiet; then
         echo "No artifact changes to commit."
+        if [ "$verification_status" -ne 0 ]; then
+          echo "Notebook verification failed."
+          exit 1
+        fi
         exit 0
-      fi
+      fi      
 
     - | 
       COMMIT_MSG="Update tutorial artifacts: ${targets[*]}"
@@ -191,10 +245,25 @@ generate-tutorial-artifacts:
       ${failed_targets[*]}"
 
     - |
-      if [ "$build_status" -eq 0 ] && [ "${#failed_targets[@]}" -eq 0 ]; then
+      MR_DESCRIPTION="$MR_DESCRIPTION
+      Notebook verification:
+      -----------------------"
+
+      if [ "$verification_status" -eq 0 ]; then
+        MR_DESCRIPTION="$MR_DESCRIPTION PASSED"
+      else
+        MR_DESCRIPTION="$MR_DESCRIPTION FAILED"
+      fi
+
+    - |
+      if [ "$build_status" -eq 0 ] \
+          && [ "${#failed_targets[@]}" -eq 0 ] \
+          && [ "$verification_status" -eq 0 ]; then
         automerge=(-o merge_request.auto_merge)
+        exit_status=0
       else
         automerge=()
+        exit_status=1
       fi
 
     - |
@@ -213,4 +282,19 @@ generate-tutorial-artifacts:
         echo "Failed tutorial targets: ${failed_targets[*]}"
       else
         echo "All tutorial targets completed successfully."
-      fi           
+      fi
+
+      if [ "$verification_status" -ne 0 ]; then
+        echo "Notebook verification failed."
+      else
+        echo "Notebook verification passed."
+      fi    
+      exit $exit_status
+
+  artifacts:
+    when: always
+    reports:
+      junit: notebook-verification.xml
+
+    paths:
+      - notebook-verification.xml
