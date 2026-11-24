@@ -3,7 +3,7 @@
 
 Each notebook may contain code cells with Jupytext metadata such as:
 
-    # %% {"verification": ("rel-error", "numerical")}
+    # %% {"verification": ("rel-error", "equality")}
 
 The tuple is interpreted as:
 
@@ -11,7 +11,7 @@ The tuple is interpreted as:
 
 For example:
 
-    # %% {"verification": ("energy", "numerical")}
+    # %% {"verification": ("energy", "equality")}
 
 The reference file for:
 
@@ -51,7 +51,7 @@ def verify_exact(actual, reference):
     return actual == reference
 
 VERIFICATION_FUNCTIONS = {
-    "numerical": verify_exact,
+    "equality": verify_exact,
 }
 SUPPORTED_TYPES = set(VERIFICATION_FUNCTIONS)
 
