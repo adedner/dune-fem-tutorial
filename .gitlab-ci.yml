@@ -165,11 +165,6 @@ generate-tutorial-artifacts:
     # Determine the tutorial targets
     # ------------------------------------------------------------
     - |
-      all_tutorial_targets()
-      {
-        mapfile -t targets < /duneci/modules/dune-fem-tutorial/demos/tutorial-targets.txt
-      }
-
       # Convert the manual array input to a Bash array.
       manual_targets_json='$[[ inputs.manual-targets ]]'
       mapfile -t manual_targets < <(
@@ -178,24 +173,32 @@ generate-tutorial-artifacts:
       )
 
       # Start with the targets supplied through TARGETS.
-      if [ "${TARGETS}" = "tutorial" ]; then
-        all_tutorial_targets
-      elif [ -n "${TARGETS}" ]; then
-        read -r -a targets <<< "${TARGETS}"
+      if [ -n "${TARGETS}" ]; then
+          read -r -a targets <<< "${TARGETS}"
       else
         targets=()
       fi
 
-      # "all" overrides any individual selection.
+      # "all" requests the complete tutorial.
       if printf '%s\n' "${manual_targets[@]}" | grep -qx "all"; then
-        all_tutorial_targets
+        targets=(tutorial)
       else
         targets+=("${manual_targets[@]}")
       fi
 
-      # An empty web invocation means "all".
+      # Empty target selection requests the complete tutorial.
       if [ "${#targets[@]}" -eq 0 ]; then
-        all_tutorial_targets
+        targets=(tutorial)
+      fi
+
+      # Expand "tutorial" into the concrete tutorial targets using
+      #    dune-fem-totiral/demos/tutorial-targets.txt
+      # remove empty lines and comments
+      if [[ "${targets[0]}" == "tutorial" ]]; then
+        mapfile -t targets < <(
+          sed -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' \
+          /duneci/modules/dune-fem-tutorial/demos/tutorial-targets.txt
+        )
       fi
 
       echo "Tutorial targets:"
@@ -210,12 +213,12 @@ generate-tutorial-artifacts:
       echo "Available CPUs: $(nproc)"
       echo "CPU quota: $(cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo 'unknown')"
       echo "Parallel jobs requested ${DUNECI_PARALLEL:-6}"
+      pushd /duneci/modules/dune-fem-tutorial/build-cmake
       # terminate the tutorial build after 2h30min=9000s to avoid a runner timeout and losing build artifacts
       timeout --signal=TERM --kill-after=30s  9000s \
-        cmake --build "/duneci/modules/dune-fem-tutorial/build-cmake" \
-          --parallel "${DUNECI_PARALLEL:-6}" \
-          --target "${targets[@]}" -- -k --debug=j
+        ./buildTargets.sh "${targets[@]}"
       build_status=$?
+      popd
       echo "Tutorial build exit status: $build_status"
       set -e
 
@@ -224,24 +227,12 @@ generate-tutorial-artifacts:
     # ------------------------------------------------------------
     - |
       failed_targets=()
-      if [[ "${targets[0]}" == "tutorial" ]]; then
-        # Expand tutorial into the targets listed in tutorial-targets.txt
-        while IFS= read -r tutorial_target || [[ -n "$tutorial_target" ]]; do
-          # skip empty lines
-          [[ -z "$tutorial_target" || "$tutorial_target" =~ ^[[:space:]]*# ]] && continue
-          # check if this target failed
-          if [[ ! -f "/duneci/modules/dune-fem-tutorial/build-cmake/demos/status/${tutorial_target}.done" ]]; then
-            failed_targets+=("$tutorial_target")
-          fi
-        done < /duneci/modules/dune-fem-tutorial/demos/tutorial-targets.txt
-      else
-        for target in "${targets[@]}"; do
-          # check if this target failed
-          if [[ ! -f "/duneci/modules/dune-fem-tutorial/build-cmake/demos/status/${target}.done" ]]; then
-            failed_targets+=("$target")
-          fi
-        done
-      fi
+      for target in "${targets[@]}"; do
+        # check if this target failed
+        if [[ ! -f "/duneci/modules/dune-fem-tutorial/build-cmake/demos/status/${target}.done" ]]; then
+          failed_targets+=("$target")
+        fi
+      done
 
     # ------------------------------------------------------------
     # Normalize and merge the tutorial artifacts
