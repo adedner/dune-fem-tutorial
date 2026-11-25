@@ -109,7 +109,7 @@ df = space.interpolate(initial, name="solution")
 # Finally the time loop - for the final coarsening phase (time greater than 0.8)
 # we increase the time step a bit:
 
-# %%
+# %% {"verification": ("energy","equality")}
 t.value = 0
 eps.value = 0.05
 
