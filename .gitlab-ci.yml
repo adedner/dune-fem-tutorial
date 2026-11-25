@@ -171,19 +171,22 @@ generate-tutorial-artifacts:
         python3 -c 'import json, sys; print(*json.load(sys.stdin), sep="\n")' \
           <<< "$manual_targets_json"
       )
-
-      # Start with the targets supplied through TARGETS.
-      if [ -n "${TARGETS}" ]; then
-          read -r -a targets <<< "${TARGETS}"
-      else
-        targets=()
+      # An empty JSON array produces one empty line, which mapfile turns into ("").
+      if [ "${#manual_targets[@]}" -eq 1 ] && [ -z "${manual_targets[0]}" ]; then
+        manual_targets=()
       fi
+      printf 'Manual targets:'
+      printf ' <%q>' "${manual_targets[@]}"
+      printf '\n'
 
-      # "all" requests the complete tutorial.
       if printf '%s\n' "${manual_targets[@]}" | grep -qx "all"; then
+        # "all" requests the complete tutorial.
         targets=(tutorial)
-      else
+      elif [ -n "${TARGETS}" ]; then
+        read -r -a targets <<< "${TARGETS}"
         targets+=("${manual_targets[@]}")
+      else
+        targets=("${manual_targets[@]}")
       fi
 
       # Empty target selection requests the complete tutorial.
@@ -192,7 +195,7 @@ generate-tutorial-artifacts:
       fi
 
       # Expand "tutorial" into the concrete tutorial targets using
-      #    dune-fem-totiral/demos/tutorial-targets.txt
+      #    dune-fem-tutorial/demos/tutorial-targets.txt
       # remove empty lines and comments
       if [[ "${targets[0]}" == "tutorial" ]]; then
         mapfile -t targets < <(
