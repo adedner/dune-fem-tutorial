@@ -123,7 +123,7 @@ def write_check_file(path, reference):
     finally:
         temporary.unlink(missing_ok=True)
 
-def check_notebook(path, checkdir):
+def check_notebook(path, checkdir, update=False):
     """Check one notebook.
 
     Returns a dictionary containing the results needed for the report.
@@ -248,6 +248,17 @@ def check_notebook(path, checkdir):
                 }
             )
 
+        elif update:
+            updated_reference[identifier] = actual
+            results["checks"].append(
+                {
+                    "identifier": identifier,
+                    "status": "updated",
+                    "expected": reference[identifier],
+                    "actual": actual,
+                }
+            )
+
         else:
             results["failed"] = True
             results["checks"].append(
@@ -269,6 +280,7 @@ def check_notebook(path, checkdir):
 
     return results
 
+##############################################################
 
 def print_results(results):
     """Print a human-readable report."""
@@ -292,6 +304,9 @@ def print_results(results):
 
         elif status == "new":
             print(f"  NEW     {identifier}")
+
+        elif status == "updated":
+            print(f"  UPDATE  {identifier}")
 
     for identifier in results["removed"]:
         print(f"  REMOVE  {identifier}")
@@ -397,24 +412,32 @@ def get_notebooks(directory, targets):
 
     return sorted(directory.glob("*_nb.ipynb"))
 
-
 def main():
     parser = argparse.ArgumentParser(
         description="Verify selected outputs of executed notebooks."
     )
 
     parser.add_argument(
+        "mode",
+        nargs="?",
+        choices=["update","check"],
+        help="check: verifies current entries, adds new one, and removes unused entries\n"
+             "update: regenerate json file",
+        default="check",
+    )
+
+    parser.add_argument(
         "--nbdir",
         type=Path,
         help="Directory containing *_nb.ipynb files",
-        required=True
+        default=Path("doc/artifacts"),
     )
 
     parser.add_argument(
         "--checkdir",
         type=Path,
         help="Directory containing *.check json files",
-        required=True
+        default=Path("doc/checks"),
     )
 
     parser.add_argument(
@@ -459,7 +482,7 @@ def main():
             }
         else:
             try:
-                result = check_notebook(notebook, args.checkdir)
+                result = check_notebook(notebook, args.checkdir, args.mode=="update")
             except Exception as exc:
                 error = f"could not process {notebook}: {type(exc).__name__}: {exc}"
                 result = {

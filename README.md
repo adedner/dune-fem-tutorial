@@ -20,6 +20,13 @@ run automatically when building `doc`. It merges the artifacts found in
 generated notebooks and their stored versions. This requires `nbstripout`
 to be available.
 
+## Automatic CI pipelines
+
+A push to `main` will trigger a pipeline that does spell checking and runs `make doc`
+in a minimal environment. Sphinx warnings are collected and reported on using junit.
+A daily scheduled pipeline is run generating the tutorial artifacts for a number of notebooks
+so that each week all notebooks are rebuild once.
+
 ## Updating the artifacts on the remote repository
 
 Start a new pipeline from the GitLab web interface:
@@ -54,6 +61,36 @@ reduce differences caused by settings such as fonts or the `Matplotlib`
 version. There are still some non deterministic inlined plots but mostly
 the current setup generates reproducible notebooks.
 
+## Verifying notebooks
+
+In the CI output cells in notebook artifacts are checked against output
+form previous runs. This is explained in some detail in `dune-fem-tutorial`.
+A failed check will lead to a failure of the pipeline and if new artifacts
+were generated the resulting merge request will remain open for inspection.
+If the new output is to new ground truth, then the json files used to store
+the last run output need to be updated. This can either be done by removing
+the json file of the notebook in `doc/checks` or by locally running the
+`verify_notebooks.py` script in the checked out MR. For example to update the
+check data for the notebooks `concepts_nb.ipynb` and `dune-fempy.ipynb` run
+```
+python ci/verify_notebooks.py update --targets concepts dune-fempy
+```
+**Note:** update works with the files under `doc/artifacts` so does not
+reproduce any artifacts. Make sure you are working with the correct version
+of the notebooks!
+
+
+To locally check that notebooks are still accurate run
+```
+python ci/verify_notebooks.py check --targets concepts dune-fempy
+```
+**Note:** check adds new entries and removes unused ones - it does not
+  change existing ones. So it can change the existing json files, e.g.,
+  `doc/checks/concepts_check.json`.
+
+**Note:** if no target is provided all notebooks in `doc/artifcts` with be
+  checked/updated.
+
 ## Generating artifacts in CI environment locally
 
 There are two scripts provided that make is possible to generate tutorial
@@ -72,6 +109,7 @@ To now construct new artifacts for the `crystal` section run
 IMAGE=ubuntu:26.04 TARGETS=crystal ./runCI.sh
 ```
 within the root of your local cloned `dune-fem-doc` repository.  This will
+
 1. copy the current state of the local `dune-fem-doc` repository (without the build directory)
 2. call pull in the container local `dune-fem-tutorial`
 3. repository (the other modules are not updated)
