@@ -27,17 +27,7 @@ add_custom_target(stage-tutorial-artifacts
   VERBATIM
 )
 
-if(NOT DEFINED dune-fem-tutorial_DIR OR
-   "${dune-fem-tutorial_DIR}" STREQUAL "")
-   set(HAVE_tutorial FALSE)
-  message(WARNING
-    "dune-fem-tutorial_DIR is not set; configure dune-fem-doc with "
-    "the dune-fem-tutorial build directory")
-else()
-   set(HAVE_tutorial TRUE)
-endif()
-
-if(HAVE_tutorial)
+if (dune-fem-tutorial_FOUND)
 
   set(TUTORIAL_ARTIFACTS_FILE "${dune-fem-tutorial_DIR}/tutorial-artifacts.txt")
   if(NOT EXISTS "${TUTORIAL_ARTIFACTS_FILE}")
@@ -78,7 +68,10 @@ if(HAVE_tutorial)
   # So with this line `make doc` automatically updates the artifacts from
   # dune-fem-tutorial
   add_dependencies(stage-tutorial-artifacts merge-tutorial)
-
+else()
+  message(WARNING
+    "dune-fem-tutorial_DIR is not set; configure dune-fem-doc with "
+    "the dune-fem-tutorial build directory if you want to copy artifacts")
 endif()
 
 # Stage the artifacts before Sphinx reads the documentation.
