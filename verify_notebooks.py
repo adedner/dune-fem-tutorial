@@ -390,19 +390,10 @@ def write_junit_report(path, results):
 def get_notebooks(directory, targets):
     """Return the notebooks to verify."""
     if targets:
-        notebooks = []
-
-        for target in targets:
-            notebook = directory / f"{target}_nb.ipynb"
-
-            if not notebook.exists():
-                raise FileNotFoundError(
-                    f"target {target!r}: notebook not found: {notebook}"
-                )
-
-            notebooks.append(notebook)
-
-        return notebooks
+        return sorted(
+            (directory / f"{target}_nb.ipynb" for target in targets),
+            key=lambda path: path.name,
+        )
 
     return sorted(directory.glob("*_nb.ipynb"))
 
@@ -416,12 +407,14 @@ def main():
         "--nbdir",
         type=Path,
         help="Directory containing *_nb.ipynb files",
+        required=True
     )
 
     parser.add_argument(
         "--checkdir",
         type=Path,
         help="Directory containing *.check json files",
+        required=True
     )
 
     parser.add_argument(
@@ -442,14 +435,11 @@ def main():
 
     args = parser.parse_args()
 
-    try:
-        notebooks = get_notebooks(args.nbdir, args.targets)
-    except FileNotFoundError as exc:
-        print(f"ERROR: {exc}")
-        return 1
+    notebooks = get_notebooks(args.nbdir, args.targets)
 
     if not notebooks:
         print(f"No *_nb.ipynb files found in {args.nbdir}")
+        write_junit_report(args.junit, [])
         return 0
 
     args.checkdir.mkdir(parents=True, exist_ok=True)
@@ -457,7 +447,31 @@ def main():
     all_results = []
 
     for notebook in notebooks:
-        result = check_notebook(notebook, args.checkdir)
+        if not notebook.is_file():
+            result = {
+                "path": notebook,
+                "check_path": None,
+                "checks": [],
+                "new": [],
+                "removed": [],
+                "errors": [f"notebook not found: {notebook}"],
+                "failed": True,
+            }
+        else:
+            try:
+                result = check_notebook(notebook, args.checkdir)
+            except Exception as exc:
+                error = f"could not process {notebook}: {type(exc).__name__}: {exc}"
+                result = {
+                    "path": notebook,
+                    "check_path": None,
+                    "checks": [],
+                    "new": [],
+                    "removed": [],
+                    "errors": [error],
+                    "failed": True,
+            }
+
         all_results.append(result)
         print_results(result)
 

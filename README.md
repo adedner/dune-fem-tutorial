@@ -36,8 +36,13 @@ It then collects the generated artifacts and pushes them to a new branch.
 A merge request targeting the branch that started the pipeline is created
 and configured to auto-merge when the project’s merge requirements are met.
 
-To build only specific targets, set the TARGETS pipeline variable. For
-example:
+To build only specific targets there is a `manual-targets` drop down menu
+that allows to select multiple targets to build. This list is maintained
+separately from the `tutorial-targets.txt` list in `dune-fem-tutorial` and
+does not contain all targets. To test targets added to
+`tutorial-targets.txt` but not available in the `manual-targets` drop down
+one can add additional targets as a space separated list by setting the
+`TARGETS` pipeline variable. For example:
 
 ```
 TARGETS=crystal dune-corepy
@@ -45,8 +50,9 @@ TARGETS=crystal dune-corepy
 
 **Note**: Generating artifacts through the pipeline helps keep the notebooks
 and figures consistent between runs by using a fixed environment. This can
-reduce differences caused by settings such as fonts or the Matplotlib
-version.
+reduce differences caused by settings such as fonts or the `Matplotlib`
+version. There are still some non deterministic inlined plots but mostly
+the current setup generates reproducible notebooks.
 
 ## Generating artifacts in CI environment locally
 

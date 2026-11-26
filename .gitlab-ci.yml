@@ -194,14 +194,27 @@ generate-tutorial-artifacts:
         targets=(tutorial)
       fi
 
-      # Expand "tutorial" into the concrete tutorial targets using
-      #    dune-fem-tutorial/demos/tutorial-targets.txt
-      # remove empty lines and comments
+      # handle the 'tutorial' target - although dune-fem-tutorial can
+      # handle this target the remaining CI script is simpler if we expand
+      # the targets here:
       if [[ "${targets[0]}" == "tutorial" ]]; then
+        # Expand "tutorial" into the concrete tutorial targets using
+        #    dune-fem-tutorial/demos/tutorial-targets.txt
+        # remove empty lines and comments
         mapfile -t targets < <(
           sed -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' \
           /duneci/modules/dune-fem-tutorial/demos/tutorial-targets.txt
         )
+        # test 1/7th of the tutorial targets each day during the scheduled daily run
+        if [[ "${CI_PIPELINE_SOURCE:-}" == "schedule" ]]; then
+          chunks=7
+          chunk=$(date -u +%u)  # Monday=1, Sunday=7
+          n=${#targets[@]}
+          start=$(((chunk - 1) * n / chunks))
+          end=$((chunk * n / chunks))
+          length=$((end - start))
+          targets=("${targets[@]:start:length}")
+        fi
       fi
 
       echo "Tutorial targets:"
