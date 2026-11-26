@@ -435,8 +435,11 @@ build-documentation:
       make doc 2>&1 | tee "$CI_PROJECT_DIR/sphinx.log"
       doc_status=${PIPESTATUS[0]}
 
+      perl -pe 's/\e\[[0-?]*[ -\/]*[@-~]//g; s/[\x00-\x08\x0B\x0C\x0E-\x1F]//g' \
+          "$CI_PROJECT_DIR/sphinx.log" > "$CI_PROJECT_DIR/sphinx_nc.log"
+
       python3 "$CI_PROJECT_DIR/ci/sphinx_junit.py" \
-        "$CI_PROJECT_DIR/sphinx.log" \
+        "$CI_PROJECT_DIR/sphinx_nc.log" \
         "$CI_PROJECT_DIR/sphinx-junit.xml" \
         "$doc_status" \
         "$dune_status"
