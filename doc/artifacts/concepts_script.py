@@ -29,14 +29,14 @@ globalRefine(-1,gridView.hierarchicalGrid) # coarsen again by one level
 gridView.plot()
 x = SpatialCoordinate(cell(2))
 exact = 1/2*(x[0]**2+x[1]**2) - 1/3*(x[0]**3 - x[1]**3) + 1
-print( integrate(exact, gridView=gridView, order=5) )
+print( f"{integrate(exact, gridView=gridView, order=5):.6g}" )
 plot(exact, gridView=gridView)
 gridView.writeVTK('exact', pointdata={'exact': exact})
 exact_gf = gridFunction(exact, gridView, name="ufl")
 mass = 0
 for element in gridView.elements:
     mass += exact_gf(element,[0.5,0.5]) * element.geometry.volume
-print(mass)
+print(f"Mass={mass:.6g}")
 @gridFunction(gridView,name="callback",order=1)
 def exactLocal(element,xLocal):
     x = element.geometry.toGlobal(xLocal)
@@ -114,7 +114,7 @@ error = np.sqrt(integrate(h1error))
 print("Number of elements:",gridView.size(0),
       "number of dofs:",space.size,"H^1 error:", error)
 print(scheme.model.mass, alpha.value)
-scheme.model.mass = 2
+scheme.model.mass = 2.5
 print(scheme.model.mass, alpha.value)
 alpha.value = 0
 print(scheme.model.mass, alpha.value)
