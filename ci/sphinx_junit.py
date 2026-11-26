@@ -24,6 +24,9 @@ suite = ET.SubElement(testsuites, "testsuite", name="documentation")
 tests = 0
 failures = 0
 
+def warning_label(message):
+    """Use the first word of the warning as its label."""
+    return message.split(maxsplit=1)[0].rstrip(":,") if message.strip() else "warning"
 
 def add_failure(classname, name, message, details):
     """Add one failed testcase, with a unique name."""
@@ -51,8 +54,9 @@ for line in log_text.splitlines():
     match = warning_re.match(line)
     if match:
         source, line_number, message = match.groups()
+        label = warning_label(message)
         add_failure(
-            "sphinx",
+            label,
             f"{source}:{line_number}",
             message,
             line,
