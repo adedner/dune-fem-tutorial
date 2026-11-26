@@ -40,15 +40,36 @@ spec:
 stages:
   - generate
 
-code-spelling-check:
-  stage: generate
-  image: registry.dune-project.org/docker/ci/ubuntu:26.04
-  tags: [duneci]
-
+.documentation-checks:
   script:
-    - codespell
-      --ignore-words-list dof,te,inout,incrementall,iif,\trun,referr,ba
-      --skip "*.ipynb,*.bib"
+    - |
+      set +e
+
+      codespell \
+        --ignore-words-list dof,te,inout,incrementall,iif,\trun,referr,ba \
+        --skip "*.ipynb,*.bib"
+      spelling_status=$?
+
+      cd "$CI_PROJECT_DIR/build-cmake"
+      make doc 2>&1 | tee "$CI_PROJECT_DIR/sphinx.log"
+      doc_status=${PIPESTATUS[0]}
+
+      perl -pe 's/\e\[[0-?]*[ -\/]*[@-~]//g; s/[\x00-\x08\x0B\x0C\x0E-\x1F]//g' \
+        "$CI_PROJECT_DIR/sphinx.log" > "$CI_PROJECT_DIR/sphinx_nc.log"
+
+      python3 "$CI_PROJECT_DIR/ci/sphinx_junit.py" \
+        "$CI_PROJECT_DIR/sphinx_nc.log" \
+        "$CI_PROJECT_DIR/sphinx-junit.xml" \
+        "$doc_status" \
+        "$dune_status"
+      report_status=$?
+
+      check_status=0
+      if [ "$spelling_status" -ne 0 ] || \
+         [ "$doc_status" -ne 0 ] || \
+         [ "$report_status" -ne 0 ]; then
+        check_status=1
+      fi
 
 generate-tutorial-artifacts:
   stage: generate
@@ -223,7 +244,11 @@ generate-tutorial-artifacts:
     # ------------------------------------------------------------
     # Build the requested tutorial targets
     # ------------------------------------------------------------
-    - ${DUNECONTROL} --current all
+    - |
+      set +e
+      ${DUNECONTROL} --current all
+      dune_status=$?
+      set -e
     - |
       set +e # ignore failure
       echo "Available CPUs: $(nproc)"
@@ -275,6 +300,8 @@ generate-tutorial-artifacts:
       verification_status=$?
       set -e
       echo "Notebook verification exit status: $verification_status"
+
+    - !reference [.documentation-checks, script]
 
     # ------------------------------------------------------------
     # Commit only generated artifacts and updated check files
@@ -348,7 +375,8 @@ generate-tutorial-artifacts:
     - |
       if [ "$build_status" -eq 0 ] \
           && [ "${#failed_targets[@]}" -eq 0 ] \
-          && [ "$verification_status" -eq 0 ]; then
+          && [ "$verification_status" -eq 0 ] \
+          && [ "$check_status" -eq 0 ]; then
         automerge=(-o merge_request.auto_merge)
         exit_status=0
       else
@@ -392,10 +420,13 @@ generate-tutorial-artifacts:
   artifacts:
     when: always
     reports:
-      junit: notebook-verification.xml
+      junit:
+        - notebook-verification.xml
+        - sphinx-junit.xml
 
     paths:
       - notebook-verification.xml
+      - sphinx-junit.xml
 
 build-documentation:
   stage: generate
@@ -430,23 +461,10 @@ build-documentation:
       set +e
       "$DUNECONTROL" --current all
       dune_status=$?
+      set -e
 
-      cd "$CI_PROJECT_DIR/build-cmake"
-      make doc 2>&1 | tee "$CI_PROJECT_DIR/sphinx.log"
-      doc_status=${PIPESTATUS[0]}
-
-      perl -pe 's/\e\[[0-?]*[ -\/]*[@-~]//g; s/[\x00-\x08\x0B\x0C\x0E-\x1F]//g' \
-          "$CI_PROJECT_DIR/sphinx.log" > "$CI_PROJECT_DIR/sphinx_nc.log"
-
-      python3 "$CI_PROJECT_DIR/ci/sphinx_junit.py" \
-        "$CI_PROJECT_DIR/sphinx_nc.log" \
-        "$CI_PROJECT_DIR/sphinx-junit.xml" \
-        "$doc_status" \
-        "$dune_status"
-
-      if [ "$dune_status" -ne 0 ] || [ "$doc_status" -ne 0 ]; then
-        exit 1
-      fi
+    - !reference [.documentation-checks, script]
+    - exit $check_status
 
   artifacts:
     when: always
