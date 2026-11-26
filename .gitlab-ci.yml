@@ -43,6 +43,7 @@ stages:
 .documentation-checks:
   script:
     - |
+      pushd
       set +e
 
       codespell \
@@ -70,6 +71,7 @@ stages:
          [ "$report_status" -ne 0 ]; then
         check_status=1
       fi
+      popd
 
 generate-tutorial-artifacts:
   stage: generate
