@@ -92,7 +92,7 @@ generate-tutorial-artifacts:
     - |
       python -m pip install -vv \
         --index-url "https://gitlab.dune-project.org/api/v4/projects/1259/packages/pypi/simple" \
-        --no-build-isolation --upgrade -r reqCI.txt
+        --no-build-isolation --upgrade -r ci/reqCI.txt
     - |
       export PETSC_DIR="$(python -c 'import petsc4py; print(petsc4py.get_config()["PETSC_DIR"])')"
       test -f "${PETSC_DIR}/include/petsc.h"
@@ -267,7 +267,7 @@ generate-tutorial-artifacts:
     # ------------------------------------------------------------
     - |
       set +e
-      python verify_notebooks.py \
+      python ci/verify_notebooks.py \
         --nbdir doc/artifacts \
         --checkdir doc/checks \
         --targets "${targets[@]}" \
@@ -396,3 +396,55 @@ generate-tutorial-artifacts:
 
     paths:
       - notebook-verification.xml
+
+build-documentation:
+  stage: generate
+  image: registry.dune-project.org/docker/ci/ubuntu:26.04
+  tags: [duneci]
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
+    - when: never
+
+  before_script:
+    - |
+      echo "Pipeline source: $CI_PIPELINE_SOURCE"
+    - source /duneci/bin/duneci-init-job
+    - python3 -m venv --system-site-packages /duneci/modules/dune-env
+    - source /duneci/modules/dune-env/bin/activate
+    - duneci-install-module https://gitlab.dune-project.org/core/dune-common.git
+
+  script:
+    - |
+      DUNECONTROL=dunecontrol
+      if [[ -x bin/dunecontrol ]]; then
+        DUNECONTROL=bin/dunecontrol
+      elif [[ -x "$CI_PROJECT_DIR/modules/bin/dunecontrol" ]]; then
+        DUNECONTROL="$CI_PROJECT_DIR/modules/bin/dunecontrol"
+      fi
+
+      set +e
+      "$DUNECONTROL" --current all
+      dune_status=$?
+
+      cd "$CI_PROJECT_DIR/build-cmake"
+      make doc 2>&1 | tee "$CI_PROJECT_DIR/sphinx.log"
+      doc_status=${PIPESTATUS[0]}
+
+      python3 "$CI_PROJECT_DIR/ci/sphinx_junit.py" \
+        "$CI_PROJECT_DIR/sphinx.log" \
+        "$CI_PROJECT_DIR/sphinx-junit.xml" \
+        "$doc_status" \
+        "$dune_status"
+
+      if [ "$dune_status" -ne 0 ] || [ "$doc_status" -ne 0 ]; then
+        exit 1
+      fi
+
+  artifacts:
+    when: always
+    reports:
+      junit: sphinx-junit.xml
+    paths:
+      - sphinx.log
+      - sphinx-junit.xml

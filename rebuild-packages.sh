@@ -35,7 +35,7 @@ fi
 
 PYTHON_COMMANDS=(python3)
 
-REQ_FILE="${REQ_FILE:-$PWD/reqCI.txt}"
+REQ_FILE="${REQ_FILE:-$PWD/ci/reqCI.txt}"
 if [[ ! -f "$REQ_FILE" ]]; then
   echo "Requirements file not found: $REQ_FILE" >&2
   exit 1
