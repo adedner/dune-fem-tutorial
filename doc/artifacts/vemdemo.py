@@ -56,6 +56,7 @@ polyGrid = dune.vem.polyGrid( dune.vem.voronoiCells([[-0.5,-0.5],[1,1]], 50,
 # polyGrid = dune.vem.polyGrid( cartesianDomain([-0.5,-0.5],[1,1],[10,10]), cubes=False)
 #
 # .. note::
+#
 #    With the `load` argument as given the first run of the command will
 #    generate a file `vemdemo_seeds50.pickle` so the name does contain the
 #    number of seeds produces so that a rerun of the same code with a finer
