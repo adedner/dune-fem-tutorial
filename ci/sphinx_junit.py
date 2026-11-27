@@ -25,8 +25,10 @@ tests = 0
 failures = 0
 
 def warning_label(message):
-    """Use the first word of the warning as its label."""
-    return message.split(maxsplit=1)[0].rstrip(":,") if message.strip() else "warning"
+    """Use the first two words of the warning as its label."""
+    words = message.split()
+    label = " ".join(words[:2]).rstrip(":,") if words else "warning"
+    return "sphinx:" + label
 
 def add_failure(classname, name, message, details):
     """Add one failed testcase, with a unique name."""
