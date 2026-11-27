@@ -43,7 +43,6 @@ stages:
 .documentation-checks:
   script:
     - |
-      pushd
       set +e
 
       codespell \
@@ -51,7 +50,7 @@ stages:
         --skip "*.ipynb,*.bib"
       spelling_status=$?
 
-      cd "$CI_PROJECT_DIR/build-cmake"
+      pushd "$CI_PROJECT_DIR/build-cmake"
       make doc 2>&1 | tee "$CI_PROJECT_DIR/sphinx.log"
       doc_status=${PIPESTATUS[0]}
 
