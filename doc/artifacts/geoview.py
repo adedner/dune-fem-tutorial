@@ -1,3 +1,7 @@
+# %% [markdown]
+# As a first example lets rotate a cartesian grid to produce a diamond
+# shape:
+
 # %%
 from matplotlib import pyplot
 from ufl import sqrt, SpatialCoordinate, as_vector
@@ -28,7 +32,7 @@ spiral = geometryGridView(diamond)
 # %% [markdown]
 # Note: currently plotting for 1d grids is not implemented
 #   spiral.plot()
-# but we can plot some grid function, e.g., given by ufl expressions
+# but we can plot some grid function or as shown here a ufl expression
 
 # %%
 from dune.fem.plotting import plotPointData as plot

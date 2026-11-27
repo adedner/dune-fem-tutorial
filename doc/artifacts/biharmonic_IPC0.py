@@ -50,6 +50,7 @@ u = TrialFunction(space)
 v = TestFunction(space)
 x = SpatialCoordinate(space)
 exactFunction = sin(pi*x[0]) ** 2 * sin(pi*x[1])**2
+
 # %% [markdown]
 # We require that the order is 2 or greater.
 # This space is \emph{not} conforming.
@@ -113,8 +114,10 @@ for _ in range(maxRefs):
     errorH1.append( sqrt(integrate(inner(grad( solution - exactFunction),grad( solution - exactFunction) ), gridView, order = 2*(order-1) )) )
     errorH2.append( sqrt(integrate(laplace(solution - exactFunction)**2, gridView, order = 2*(order-1)) + sum(assemble(jump(grad(solution),normal)**2*avg(v)*dS).as_numpy ) + sum(assemble(inner(grad(solution),normal)**2*v*ds).as_numpy ) ))
 
+# %% {"verification": ("dirichlet","equality")}
 for i in range(len(dofs)):
     print(dofs[i], "\t", errorL2[i], "\t", errorH1[i], "\t", errorH2[i])
+
 # %% [markdown]
 # We may now plot this into graphs.
 # %%
@@ -172,6 +175,7 @@ for _ in range(maxRefs):
     errorH1.append( sqrt(integrate(inner(grad( solution - exactFunction),grad( solution - exactFunction) ), gridView, order = 2*(order-1) )) )
     errorH2.append( sqrt(integrate(laplace(solution - exactFunction)**2, gridView, order = 2*(order-1)) + sum(assemble(jump(grad(solution),normal)**2*avg(v)*dS).as_numpy ) ))
 
+# %% {"verification": ("simplysupported","equality")}
 for i in range(len(dofs)):
     print(dofs[i], "\t", errorL2[i], "\t", errorH1[i], "\t", errorH2[i])
 # %% [markdown]

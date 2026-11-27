@@ -3,6 +3,13 @@
 LevelGridView examples
 ======================
 
+We show how to setup views for the individual levels of a hierarchic
+grid. Level zero is always the macro grid, i.e., the grid first
+constructed before refinement. The ``maxLevel`` attribute provides the
+number of levels in the full hierarchy. We show level views for a
+bisection and a quartering grid - not that the ``maxLevel`` is twice as
+large for the bisection refinement:
+
 .. code:: ipython3
 
     from dune.grid import cartesianDomain
