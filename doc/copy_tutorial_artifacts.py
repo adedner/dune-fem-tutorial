@@ -7,6 +7,7 @@ import glob
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 
@@ -202,6 +203,22 @@ def normalize(path: Path) -> None:
                 temp.unlink(missing_ok=True)
 
 
+# this replicates shutil.copytree but avoids copying folder metadata like
+# permissions because that could fail if permissions can not be changed for
+# existing directories by the user
+def copy_tree(src: Path, dest: Path) -> None:
+    for source_dir, _, filenames in os.walk(src):
+        source_dir = Path(source_dir)
+        relative_dir = source_dir.relative_to(src)
+        destination_dir = dest / relative_dir
+        destination_dir.mkdir(parents=True, exist_ok=True)
+
+        for filename in filenames:
+            source_file = source_dir / filename
+            destination_file = destination_dir / filename
+            shutil.copyfile(source_file, destination_file)
+            normalize(destination_file)
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -254,11 +271,7 @@ def main() -> int:
             dst = destination / relative_match
 
             if src.is_dir():
-                shutil.copytree(src, dst, dirs_exist_ok=True)
-
-                for f in dst.rglob("*"):
-                    if f.is_file():
-                        normalize(f)
+                copy_tree(src, dst)
 
                 print(f"Copied directory {relative_match}")
 
