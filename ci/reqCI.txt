@@ -1,10 +1,8 @@
-cmake
 fenics-ufl==2024.2.0
 gmsh
 jinja2
 jupyter
 jupytext
-landlab
 matplotlib
 meshio
 mpi4py

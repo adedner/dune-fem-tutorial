@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+
+pushd "$REPO_ROOT"
+
 IMAGE="${IMAGE:-ubuntu:26.04}"
 DOCKER_IMAGE="registry.dune-project.org/docker/ci/${IMAGE}"
 CONTAINER_NAME="dune-fem-doc-ci"
@@ -118,4 +123,6 @@ echo "Container: ${CONTAINER_NAME}"
 echo "=========================================="
 echo
 echo "You can now run:"
-echo "IMAGE=${IMAGE} TARGETS=tutorial ./runCI.sh"
+echo "IMAGE=${IMAGE} TARGETS=tutorial $REPO_ROOT/ci/runCI.sh"
+
+popd
