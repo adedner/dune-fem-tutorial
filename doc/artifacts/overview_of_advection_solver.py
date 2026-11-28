@@ -1,5 +1,8 @@
 # %% [markdown]
 # # Linear Advection
+# Demonstrate how to solve an advection problem using dune-fem with landlab
+# data structures. We can use different approaches including FV and limited
+# DG methods:
 #
 
 # %%
