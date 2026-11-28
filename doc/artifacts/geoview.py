@@ -1,5 +1,7 @@
 # %% [markdown]
-# As a first example lets rotate a cartesian grid to produce a diamond
+# # `GeometryGridView` examples
+#
+# As a first example lets rotate an axis aligned Cartesian grid to produce a diamond
 # shape:
 
 # %%

@@ -1,5 +1,8 @@
-As a first example lets rotate a cartesian grid to produce a diamond
-shape:
+``GeometryGridView`` examples
+=============================
+
+As a first example lets rotate an axis aligned Cartesian grid to produce
+a diamond shape:
 
 .. code:: ipython3
 
