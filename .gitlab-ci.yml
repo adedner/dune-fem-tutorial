@@ -133,8 +133,8 @@ generate-tutorial-artifacts:
     - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-vem.git
     - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-tutorial.git
     - pip list
-    - rm -rf modules/dune-env/.cache
-    - find modules -type d -name __pycache__ -prune -exec rm -rf {} +
+    - rm -rf /duneci/modules/dune-env/.cache
+    - find /duneci/modules -type d -name __pycache__ -prune -exec rm -rf {} +
 
   script:
     - |
