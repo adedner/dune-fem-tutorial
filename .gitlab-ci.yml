@@ -72,78 +72,102 @@ stages:
       fi
       popd
 
-generate-tutorial-artifacts:
+.generate-tutorial-artifacts:
   stage: generate
   image: registry.dune-project.org/docker/ci/ubuntu:26.04
   tags: [duneci]
 
   variables:
     TARGETS: "" # empty TARGETS and empty manual-targets -> build full tutorial
-    DUNE_CONTROL_PATH: /duneci/modules:$CI_PROJECT_DIR
+    REBUILD_ENVIRONMENT: "0"
+
+    DUNECONTROL: "/duneci/bin/dunecontrol"
     DUNECI_TEST_INSTALL: "1"
     DUNE_CMAKE_FLAGS:  "-DCMAKE_CXX_FLAGS='-Wall -DNDEBUG -O3' -DCMAKE_VERBOSE_MAKEFILE:BOOL=ON -DDUNE_MAX_TEST_CORES=6 -DCMAKE_DISABLE_FIND_PACKAGE_LATEX=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_Alberta=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_Vc=TRUE -DCMAKE_DISABLE_DOCUMENTATION=TRUE"
     DUNECI_CMAKE_FLAGS: $DUNE_CMAKE_FLAGS
     # adding this actually leads to the test failure seen in the core modules
     # don't know why this is required here but not for core modules - magic?
     DUNECI_PARALLEL:    "6"
+    DOC_ARTIFACT_URL: "https://gitlab.dune-project.org/api/v4/projects/1259/jobs/artifacts/main/download?job=generate-tutorial-artifacts&job_token=$CI_JOB_TOKEN"
 
-  rules:
-    # Manually started through GitLab UI.
-    - if: '$CI_PIPELINE_SOURCE == "web"'
-
-    # Triggered by dune-fem-tutorial using CI_JOB_TOKEN.
-    - if: '$CI_PIPELINE_SOURCE == "pipeline"'
-
-    # Allow for a weekly scheduled pipeline.
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'
-      variables:
-        TARGETS: "tutorial"
-
-    # All other pipeline types: do not generate artifacts.
-    - when: never
-
-  before_script:
+  script:
     - |
       echo "Pipeline source: $CI_PIPELINE_SOURCE"
       echo "TARGETS: '${TARGETS-unset}'"
-    - source /duneci/bin/duneci-init-job
-    - python3 -m venv --system-site-packages /duneci/modules/dune-env
-    - source /duneci/modules/dune-env/bin/activate
-    - python --version
-    - pip list
-    - |
-      python -m pip install -vv \
-        --index-url "https://gitlab.dune-project.org/api/v4/projects/1259/packages/pypi/simple" \
-        --no-build-isolation --upgrade -r ci/reqCI.txt
-    - |
-      export PETSC_DIR="$(python -c 'import petsc4py; print(petsc4py.get_config()["PETSC_DIR"])')"
-      test -f "${PETSC_DIR}/include/petsc.h"
-      echo "PETSc headers found."
 
-    - duneci-install-module https://gitlab.dune-project.org/core/dune-common.git
-    - duneci-install-module https://gitlab.dune-project.org/core/dune-geometry.git
-    - duneci-install-module https://gitlab.dune-project.org/core/dune-grid.git
-    - duneci-install-module https://gitlab.dune-project.org/core/dune-istl.git
-    - duneci-install-module https://gitlab.dune-project.org/core/dune-localfunctions.git
-    - duneci-install-module https://gitlab.dune-project.org/extensions/dune-alugrid.git
-    - duneci-install-module https://gitlab.dune-project.org/extensions/dune-polygongrid.git
-    - duneci-install-module https://gitlab.dune-project.org/extensions/dune-mmesh.git
-    - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem.git
-    - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-dg.git
-    - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-vem.git
-    - duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-tutorial.git
-    - pip list
-    - rm -rf /duneci/modules/dune-env/.cache
-    - find /duneci/modules -type d -name __pycache__ -prune -exec rm -rf {} +
-
-  script:
     - |
       if [ -z "${CI_COMMIT_BRANCH:-}" ]; then
         echo "Run this job from a branch pipeline so the MR target is known."
         exit 1
       fi
-    # check for dune-common
-    - python -m pip show dune-common
+
+    - source /duneci/bin/duneci-init-job
+
+    - |
+      USING_CACHE=0
+      echo "Trying cached DUNE environment"
+      if [[ "${REBUILD_ENVIRONMENT:-0}" == "0" ]] &&
+         curl --location --fail \
+          --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+          --output /tmp/dune-cached-artifacts.zip \
+          "$DOC_ARTIFACT_URL"
+      then
+        echo "validating cached DUNE environment"
+
+        if unzip -t /tmp/dune-cached-artifacts.zip >/dev/null &&
+           unzip -q /tmp/dune-cached-artifacts.zip -d /duneci &&
+           test -x /duneci/modules/dune-env/bin/python
+        then
+          source /duneci/modules/dune-env/bin/activate
+          # check for dune-fem
+          if python -c "import dune.fem" &&
+             test -x "$DUNECONTROL"
+          then
+            echo "Using cached DUNE environment"
+            USING_CACHE=1
+            export PETSC_DIR="$(python -c 'import petsc4py; print(petsc4py.get_config()["PETSC_DIR"])')"
+            test -f "${PETSC_DIR}/include/petsc.h"
+            echo "PETSc headers found."
+            if [[ "${CI_PIPELINE_SOURCE:-}" == "schedule" ]]; then
+               "$DUNECONTROL" git pull
+               "$DUNECONTROL" make
+            fi
+          fi
+        fi
+      fi
+
+    - |
+      if [ "$USING_CACHE" = 0 ]; then
+          echo "Cached DUNE environment unavailable or corrupted; using local setup"
+
+          rm -rf /duneci/modules
+          mkdir -p /duneci/modules
+
+          python3 -m venv --system-site-packages /duneci/modules/dune-env
+          source /duneci/modules/dune-env/bin/activate
+          python -m pip install -vv \
+            --index-url "https://gitlab.dune-project.org/api/v4/projects/1259/packages/pypi/simple" \
+            --no-build-isolation --upgrade -r ci/reqCI.txt
+
+          export PETSC_DIR="$(python -c 'import petsc4py; print(petsc4py.get_config()["PETSC_DIR"])')"
+          test -f "${PETSC_DIR}/include/petsc.h"
+          echo "PETSc headers found."
+
+          duneci-install-module https://gitlab.dune-project.org/core/dune-common.git
+          duneci-install-module https://gitlab.dune-project.org/core/dune-geometry.git
+          duneci-install-module https://gitlab.dune-project.org/core/dune-grid.git
+          duneci-install-module https://gitlab.dune-project.org/core/dune-istl.git
+          duneci-install-module https://gitlab.dune-project.org/core/dune-localfunctions.git
+          duneci-install-module https://gitlab.dune-project.org/extensions/dune-alugrid.git
+          duneci-install-module https://gitlab.dune-project.org/extensions/dune-polygongrid.git
+          duneci-install-module https://gitlab.dune-project.org/extensions/dune-mmesh.git
+          duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem.git
+          duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-dg.git
+          duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-vem.git
+          duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-tutorial.git
+      fi
+
+    - pip list
 
     # ------------------------------------------------------------
     # Setup environment
@@ -158,15 +182,6 @@ generate-tutorial-artifacts:
     - |
       python -m ipykernel install --user --name python3 --display-name "Python 3"
       jupyter kernelspec list
-
-    # get dunecontrol
-    - |
-      DUNECONTROL=dunecontrol
-      if [[ -x bin/dunecontrol ]]; then
-        DUNECONTROL=bin/dunecontrol
-      elif [[ -x $CI_PROJECT_DIR/modules/bin/dunecontrol ]]; then
-        DUNECONTROL=$CI_PROJECT_DIR/modules/bin/dunecontrol
-      fi
 
     # some more variables for the build process
     - |
@@ -249,7 +264,7 @@ generate-tutorial-artifacts:
     # ------------------------------------------------------------
     - |
       set +e
-      ${DUNECONTROL} --current all
+      "${DUNECONTROL}" --current all
       dune_status=$?
       set -e
     - |
@@ -259,8 +274,12 @@ generate-tutorial-artifacts:
       echo "Parallel jobs requested ${DUNECI_PARALLEL:-6}"
       pushd /duneci/modules/dune-fem-tutorial/build-cmake
 
+      # landlab is 300M quite a bit larger then other python packages # (scipy is 80M for example).
+      # to reduce the modules folder uploaded as artifact, landlab is not
+      # installed by default (it is not part of reqCI.txt). Two tutorials
+      # currently use it so and we install landlab temporarily for those
+      # two only - theyt are then removed again after build.
       needs_landlab=false
-
       for target in "${targets[@]}"; do
           case "$target" in
               overview_of_advection_solver|linear_diffusion_overland_flow_dune)
@@ -270,6 +289,7 @@ generate-tutorial-artifacts:
           esac
       done
 
+      # install landlab as needed
       if $needs_landlab; then
           echo "Installing landlab for tutorial build..."
           python -m pip install -vv \
@@ -282,6 +302,7 @@ generate-tutorial-artifacts:
         ./buildTargets.sh "${targets[@]}"
       build_status=$?
 
+      # uninstall landlab
       if $needs_landlab; then
           python -m pip uninstall -y landlab
       fi
@@ -431,15 +452,23 @@ generate-tutorial-artifacts:
            "HEAD:${BRANCH}"
 
     - |
+      if [[ "${CI_PIPELINE_SOURCE:-}" == "schedule" ]]; then
+        # cleanup modules folder for upload
+        rm -rf /duneci/modules/dune-env/.cache
+        find /duneci/modules -type d -name __pycache__ -prune -exec rm -rf {} +
+      fi
+  
+    - |
       if [ "${#failed_targets[@]}" -gt 0 ]; then
         echo "Failed tutorial targets: ${failed_targets[*]}"
       else
         echo "All tutorial targets completed successfully."
-        if [ "$verification_status" -ne 0 ]; then
-          echo "Notebook verification failed."
-        else
-          echo "Notebook verification passed."
-        fi
+      fi
+
+      if [ "$verification_status" -ne 0 ]; then
+        echo "Notebook verification failed."
+      else
+        echo "Notebook verification passed."
       fi    
       exit $exit_status
 
@@ -453,6 +482,9 @@ generate-tutorial-artifacts:
     paths:
       - notebook-verification.xml
       - sphinx-junit.xml
+      - modules/
+
+    expire_in: 3 day
 
 build-documentation:
   stage: generate
@@ -462,6 +494,9 @@ build-documentation:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
     - when: never
+
+  variables:
+    DUNECONTROL: "/duneci/bin/dunecontrol"
 
   before_script:
     - |
@@ -477,13 +512,6 @@ build-documentation:
 
   script:
     - |
-      DUNECONTROL=dunecontrol
-      if [[ -x bin/dunecontrol ]]; then
-        DUNECONTROL=bin/dunecontrol
-      elif [[ -x "$CI_PROJECT_DIR/modules/bin/dunecontrol" ]]; then
-        DUNECONTROL="$CI_PROJECT_DIR/modules/bin/dunecontrol"
-      fi
-
       set +e
       "$DUNECONTROL" --current all
       dune_status=$?
@@ -492,10 +520,42 @@ build-documentation:
     - !reference [.documentation-checks, script]
     - exit $check_status
 
+
+generate-artifacts:
+  extends: .generate-tutorial-artifacts
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_PIPELINE_SOURCE == "pipeline"'
+    - when: never
   artifacts:
     when: always
     reports:
-      junit: sphinx-junit.xml
+      junit:
+        - notebook-verification.xml
+        - sphinx-junit.xml
     paths:
+      - notebook-verification.xml
       - sphinx.log
       - sphinx-junit.xml
+
+generate-artifacts-and-cache:
+  extends: .generate-tutorial-artifacts
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      variables:
+        TARGETS: "tutorial"
+    - when: never
+  artifacts:
+    when: on_success
+    access: all
+    reports:
+      junit:
+        - notebook-verification.xml
+        - sphinx-junit.xml
+    paths:
+      - notebook-verification.xml
+      - sphinx.log
+      - sphinx-junit.xml
+      - modules/    
