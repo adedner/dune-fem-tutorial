@@ -1,7 +1,7 @@
 # %% [markdown]
 # .. index:: Grid construction; Level grid views
 #
-# # LevelGridView examples
+# # `LevelGridView` examples
 #
 # We show how to setup views for the individual levels of a hierarchic
 # grid. Level zero is always the macro grid, i.e., the grid first
