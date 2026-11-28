@@ -263,7 +263,7 @@ generate-tutorial-artifacts:
 
       for target in "${targets[@]}"; do
           case "$target" in
-              overview_of_advection_solver.py|linear_diffusion_overland_flow_dune.py)
+              overview_of_advection_solver|linear_diffusion_overland_flow_dune)
                   needs_landlab=true
                   break
                   ;;
@@ -435,12 +435,11 @@ generate-tutorial-artifacts:
         echo "Failed tutorial targets: ${failed_targets[*]}"
       else
         echo "All tutorial targets completed successfully."
-      fi
-
-      if [ "$verification_status" -ne 0 ]; then
-        echo "Notebook verification failed."
-      else
-        echo "Notebook verification passed."
+        if [ "$verification_status" -ne 0 ]; then
+          echo "Notebook verification failed."
+        else
+          echo "Notebook verification passed."
+        fi
       fi    
       exit $exit_status
 
