@@ -24,6 +24,18 @@ suite = ET.SubElement(testsuites, "testsuite", name="documentation")
 tests = 0
 failures = 0
 
+def add_success(classname, name):
+    """Add one successful testcase."""
+    global tests
+
+    ET.SubElement(
+        suite,
+        "testcase",
+        classname=classname,
+        name=name,
+    )
+    tests += 1
+
 def warning_label(message):
     """Use the first two words of the warning as its label."""
     words = message.split()
@@ -78,6 +90,12 @@ if doc_status != 0:
         "make doc",
         f"make doc exited with status {doc_status}",
         log_text or f"make doc exited with status {doc_status}",
+    )
+
+if tests == 0:
+    add_success(
+        "sphinx",
+        "documentation build completed without warnings",
     )
 
 suite.set("tests", str(tests))
