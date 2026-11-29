@@ -116,3 +116,4 @@ ET.indent(testsuites, space="  ")
 report_path.write_bytes(
     ET.tostring(testsuites, encoding="utf-8", xml_declaration=True)
 )
+sys.exit(1 if failures else 0)
