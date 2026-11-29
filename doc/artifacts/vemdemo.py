@@ -56,9 +56,8 @@ polyGrid = dune.vem.polyGrid( dune.vem.voronoiCells([[-0.5,-0.5],[1,1]], 50,
 # polyGrid = dune.vem.polyGrid( cartesianDomain([-0.5,-0.5],[1,1],[10,10]), cubes=False)
 #
 # .. note::
-#
-#    With the `load` argument as given the first run of the command will
-#    generate a file `vemdemo_seeds50.pickle` so the name does contain the
+#    With the ``load`` argument as given the first run of the command will
+#    generate a file ``vemdemo_seeds50.pickle`` so the name does contain the
 #    number of seeds produces so that a rerun of the same code with a finer
 #    grid will produce a different seed file. If that file exists the seeds
 #    stored there will be used to generate the voronoi cells.
@@ -66,20 +65,20 @@ polyGrid = dune.vem.polyGrid( dune.vem.voronoiCells([[-0.5,-0.5],[1,1]], 50,
 #    are located inside the given domain boundaries and a different name
 #    has to be used if the domain boundaries change.
 #
-# In general we can construct a `polygrid` by providing a dictionary with
-# the `vertices` and the `polygons`. The `voronoiCells` function creates
+# In general we can construct a ``polygrid`` by providing a dictionary with
+# the ``vertices`` and the ``polygons``. The ``voronoiCells`` function creates
 # such a dictionary using random seeds to generate voronoi cells which are
-# cut off using the provided `cartesianDomain`. The seeds can be
+# cut off using the provided ``cartesianDomain``. The seeds can be
 # provided as list of points as second argument instead of providing the
 # number of seeds to generate:
 # ```
 # voronoiCells(constructor, towers, load=name):
 # ```
-# If a string is provided for `load` the seeds provided as `np.array` in the
-# `towers' parameter will be written to disc or if that
+# If a string is provided for ``load`` the seeds provided as ``np.array`` in the
+# ``towers`` parameter will be written to disc or if that
 # file exists they will be loaded from that file.
 #
-# As an example an output of `voronoiCells(constructor,5)` is
+# As an example an output of ``voronoiCells(constructor,5)`` is
 # ```
 # {'polygons': [ [4, 5, 2, 3], [ 8, 10,  9,  7], [7, 9, 1, 3, 4],
 #                [11, 10,  8,  0], [8, 0, 6, 5, 4, 7] ],
