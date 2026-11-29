@@ -53,33 +53,35 @@ polyGrid = dune.vem.polyGrid( dune.vem.voronoiCells([[-0.5,-0.5],[1,1]], 50,
 
 # %% [markdown]
 # One can also use a standard simplex or cube grid, e.g.,
+# ```
 # polyGrid = dune.vem.polyGrid( cartesianDomain([-0.5,-0.5],[1,1],[10,10]), cubes=False)
+# ```
 #
 # .. note::
-#    With the ``load`` argument as given the first run of the command will
-#    generate a file ``vemdemo_seeds50.pickle`` so the name does contain the
-#    number of seeds produces so that a rerun of the same code with a finer
-#    grid will produce a different seed file. If that file exists the seeds
-#    stored there will be used to generate the voronoi cells.
-#    The generated seeds stored in the file
-#    are located inside the given domain boundaries and a different name
+#    The ``load`` of ``voronoiCells`` will
+#    generate a file ``vemdemo_seeds50.pickle``, i.e., the provided name
+#    plus the number of seeds. A rerun of the same code with a different number of seeds
+#    will produce a different seed file. If the file exists it will be used
+#    to initialize the seeds. So running the same script twice becomes
+#    reproducible. Since the generated seeds
+#    are located inside the given domain boundaries, a different name
 #    has to be used if the domain boundaries change.
 #
-# In general we can construct a `polygrid` by providing a dictionary with
-# the `vertices` and the `polygons`. The `voronoiCells` function creates
+# In general we can construct a ``polygrid`` by providing a dictionary with
+# the ``vertices`` and the ``polygons``. The ``voronoiCells`` function creates
 # such a dictionary using random seeds to generate voronoi cells which are
-# cut off using the provided `cartesianDomain`. The seeds can be
+# cut off using the provided ``cartesianDomain``. The seeds can be
 # provided as list of points as second argument instead of providing the
 # number of seeds to generate:
 # ```
 # voronoiCells(constructor, towers, load=name):
 # ```
-# If a string is provided for `load` the seeds provided as `np.array` in the
-# `towers' parameter will be written to disc or if that
+# If a string is provided for ``load`` the seeds provided as ``np.array`` in the
+# ``towers`` parameter will be written to disc or if that
 # file exists they will be loaded from that file.
 #
-# As an example an output of `voronoiCells(constructor,5)` is
-# ```
+# As an example an output of ``voronoiCells(constructor,5)`` is
+# ```python
 # {'polygons': [ [4, 5, 2, 3], [ 8, 10,  9,  7], [7, 9, 1, 3, 4],
 #                [11, 10,  8,  0], [8, 0, 6, 5, 4, 7] ],
 #  'vertices': [ [ 0.438, 1.  ],    [ 1. , -0.5 ],
