@@ -42,6 +42,14 @@ def message_label(level, message):
     label = " ".join(words[:2]).rstrip(":,") if words else level.lower()
     return f"sphinx:{level.lower()}:{label}"
 
+# add hints to certain warnings:
+hints = {
+    "Explicit markup ends without a blank":
+        "Hint: this can sometimes be caused by a long reStructuredText "
+        "note in a Markdown notebook cell. Try shortening or splitting "
+        "the note.",
+}
+
 def add_failure(classname, name, message, details):
     """Add one failed testcase, with a unique name."""
     global tests, failures
@@ -54,6 +62,12 @@ def add_failure(classname, name, message, details):
         name=unique_name,
     )
     failure = ET.SubElement(case, "failure", message=message)
+
+    for key, hint in hints.items():
+        if key.upper() in message.upper():
+            details += "\n" + hint
+            break
+
     failure.text = details
 
     tests += 1
