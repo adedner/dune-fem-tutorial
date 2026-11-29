@@ -72,6 +72,50 @@ stages:
       fi
       popd
 
+build-documentation:
+  stage: generate
+  image: registry.dune-project.org/docker/ci/ubuntu:26.04
+  tags: [duneci]
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
+    - when: never
+
+  variables:
+    DUNECONTROL: "/duneci/bin/dunecontrol"
+
+  before_script:
+    - |
+      echo "Pipeline source: $CI_PIPELINE_SOURCE"
+    - source /duneci/bin/duneci-init-job
+    - python3 -m venv --system-site-packages /duneci/modules/dune-env
+    - source /duneci/modules/dune-env/bin/activate
+    - |
+      python -m pip install -vv \
+        --index-url "https://gitlab.dune-project.org/api/v4/projects/1259/packages/pypi/simple" \
+        --no-build-isolation --upgrade sphinx nbsphinx sphinx_rtd_theme sphinxcontrib-bibtex
+    - duneci-install-module https://gitlab.dune-project.org/core/dune-common.git
+
+  script:
+    - |
+      set +e
+      "$DUNECONTROL" --current all
+      dune_status=$?
+      set -e
+
+    - !reference [.documentation-checks, script]
+    - exit $check_status
+
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - sphinx-junit.xml
+    paths:
+      - sphinx.log
+      - sphinx-junit.xml
+    expire_in: 3 day
+
 .generate-tutorial-artifacts:
   stage: generate
   image: registry.dune-project.org/docker/ci/ubuntu:26.04
@@ -88,7 +132,7 @@ stages:
     # adding this actually leads to the test failure seen in the core modules
     # don't know why this is required here but not for core modules - magic?
     DUNECI_PARALLEL:    "6"
-    DOC_ARTIFACT_URL: "https://gitlab.dune-project.org/api/v4/projects/1259/jobs/artifacts/main/download?job=generate-tutorial-artifacts&job_token=$CI_JOB_TOKEN"
+    DOC_ARTIFACT_URL: "https://gitlab.dune-project.org/api/v4/projects/1259/jobs/artifacts/main/download?job=generate-artifacts-and-cache&job_token=$CI_JOB_TOKEN"
 
   script:
     - |
@@ -106,31 +150,41 @@ stages:
     - |
       USING_CACHE=0
       echo "Trying cached DUNE environment"
+
       if [[ "${REBUILD_ENVIRONMENT:-0}" == "0" ]] &&
-         curl --location --fail \
+        curl --location --fail \
           --header "JOB-TOKEN: $CI_JOB_TOKEN" \
           --output /tmp/dune-cached-artifacts.zip \
           "$DOC_ARTIFACT_URL"
       then
         echo "validating cached DUNE environment"
 
-        if unzip -t /tmp/dune-cached-artifacts.zip >/dev/null &&
-           unzip -q /tmp/dune-cached-artifacts.zip -d /duneci &&
+      if unzip -t /tmp/dune-cached-artifacts.zip >/dev/null &&
+        unzip -q /tmp/dune-cached-artifacts.zip \
+              -d /tmp/dune-cached-artifacts &&
+        test -f /tmp/dune-cached-artifacts/duneci-modules.zip
+      then
+        echo "validating cached DUNE modules"
+
+        if unzip -t /tmp/dune-cached-artifacts/duneci-modules.zip >/dev/null &&
+           unzip -q /tmp/dune-cached-artifacts/duneci-modules.zip -d /duneci &&
            test -x /duneci/modules/dune-env/bin/python
         then
-          source /duneci/modules/dune-env/bin/activate
-          # check for dune-fem
-          if python -c "import dune.fem" &&
-             test -x "$DUNECONTROL"
-          then
-            echo "Using cached DUNE environment"
-            USING_CACHE=1
-            export PETSC_DIR="$(python -c 'import petsc4py; print(petsc4py.get_config()["PETSC_DIR"])')"
-            test -f "${PETSC_DIR}/include/petsc.h"
-            echo "PETSc headers found."
-            if [[ "${CI_PIPELINE_SOURCE:-}" == "schedule" ]]; then
-               "$DUNECONTROL" git pull
-               "$DUNECONTROL" make
+            source /duneci/modules/dune-env/bin/activate
+
+            # check for dune-fem
+            if python -c "import dune.fem" &&
+               test -x "$DUNECONTROL"
+            then
+              echo "Using cached DUNE environment"
+              USING_CACHE=1
+              export PETSC_DIR="$(python -c 'import petsc4py; print(petsc4py.get_config()["PETSC_DIR"])')"
+              test -f "${PETSC_DIR}/include/petsc.h"
+              echo "PETSc headers found."
+              if [[ "${CI_PIPELINE_SOURCE:-}" == "schedule" ]]; then
+                "$DUNECONTROL" git pull
+                "$DUNECONTROL" make
+              fi
             fi
           fi
         fi
@@ -454,8 +508,11 @@ stages:
     - |
       if [[ "${CI_PIPELINE_SOURCE:-}" == "schedule" ]]; then
         # cleanup modules folder for upload
-        rm -rf /duneci/modules/dune-env/.cache
-        find /duneci/modules -type d -name __pycache__ -prune -exec rm -rf {} +
+        pushd /duneci
+        rm -rf modules/dune-env/.cache
+        find modules -type d -name __pycache__ -prune -exec rm -rf {} +
+        zip -q -r "$CI_PROJECT_DIR/duneci-modules.zip" modules
+        popd
       fi
   
     - |
@@ -471,54 +528,6 @@ stages:
         echo "Notebook verification passed."
       fi    
       exit $exit_status
-
-  artifacts:
-    when: always
-    reports:
-      junit:
-        - notebook-verification.xml
-        - sphinx-junit.xml
-
-    paths:
-      - notebook-verification.xml
-      - sphinx-junit.xml
-      - modules/
-
-    expire_in: 3 day
-
-build-documentation:
-  stage: generate
-  image: registry.dune-project.org/docker/ci/ubuntu:26.04
-  tags: [duneci]
-
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "main"'
-    - when: never
-
-  variables:
-    DUNECONTROL: "/duneci/bin/dunecontrol"
-
-  before_script:
-    - |
-      echo "Pipeline source: $CI_PIPELINE_SOURCE"
-    - source /duneci/bin/duneci-init-job
-    - python3 -m venv --system-site-packages /duneci/modules/dune-env
-    - source /duneci/modules/dune-env/bin/activate
-    - |
-      python -m pip install -vv \
-        --index-url "https://gitlab.dune-project.org/api/v4/projects/1259/packages/pypi/simple" \
-        --no-build-isolation --upgrade sphinx nbsphinx sphinx_rtd_theme sphinxcontrib-bibtex
-    - duneci-install-module https://gitlab.dune-project.org/core/dune-common.git
-
-  script:
-    - |
-      set +e
-      "$DUNECONTROL" --current all
-      dune_status=$?
-      set -e
-
-    - !reference [.documentation-checks, script]
-    - exit $check_status
 
 
 generate-artifacts:
@@ -537,8 +546,9 @@ generate-artifacts:
         - sphinx-junit.xml
     paths:
       - notebook-verification.xml
-      - sphinx.log
       - sphinx-junit.xml
+      - duneci-modules.zip
+    expire_in: 3 day
 
 generate-artifacts-and-cache:
   extends: .generate-tutorial-artifacts
@@ -558,4 +568,4 @@ generate-artifacts-and-cache:
       - notebook-verification.xml
       - sphinx.log
       - sphinx-junit.xml
-      - modules/    
+      - duneci-modules.zip
