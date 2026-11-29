@@ -1,7 +1,5 @@
 # %% [markdown]
-# # `GeometryGridView` examples
-#
-# As a first example lets rotate an axis aligned Cartesian grid to produce a diamond
+# As a first example lets rotate a cartesian grid to produce a diamond
 # shape:
 
 # %%
@@ -34,7 +32,7 @@ spiral = geometryGridView(diamond)
 # %% [markdown]
 # Note: currently plotting for 1d grids is not implemented
 #   spiral.plot()
-# but we can plot some grid function or as shown here a ufl expression
+# but we can plot some grid function, e.g., given by ufl expressions
 
 # %%
 from dune.fem.plotting import plotPointData as plot

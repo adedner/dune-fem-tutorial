@@ -36,11 +36,11 @@ def add_success(classname, name):
     )
     tests += 1
 
-def warning_label(message):
-    """Use the first two words of the warning as its label."""
+def message_label(level, message):
+    """Use the first two words of the message as its label."""
     words = message.split()
-    label = " ".join(words[:2]).rstrip(":,") if words else "warning"
-    return "sphinx:" + label
+    label = " ".join(words[:2]).rstrip(":,") if words else level.lower()
+    return f"sphinx:{level.lower()}:{label}"
 
 def add_failure(classname, name, message, details):
     """Add one failed testcase, with a unique name."""
@@ -59,19 +59,29 @@ def add_failure(classname, name, message, details):
     tests += 1
     failures += 1
 
-
-# Match Sphinx warnings such as:
-# /path/to/file.rst:61: WARNING: ... [toc.not_readable]
-warning_re = re.compile(r"^(.*?):(\d+):\s*WARNING:\s*(.*)$")
+# Match Sphinx warnings/errors, with or without a source location, e.g.:
+# /path/to/file.rst:61: WARNING: ...
+# WARNING: ...
+# /path/to/file.rst:81: ERROR: ...
+message_re = re.compile(
+    r"^(?:(.*?):(\d+):\s*)?(WARNING|ERROR):\s*(.*)$"
+)
 
 for line in log_text.splitlines():
-    match = warning_re.match(line)
+    match = message_re.match(line)
     if match:
-        source, line_number, message = match.groups()
-        label = warning_label(message)
+        source, line_number, level, message = match.groups()
+
+        label = message_label(level, message)
+
+        if source and line_number:
+            name = f"{source}:{line_number}"
+        else:
+            name = level.lower()
+
         add_failure(
             label,
-            f"{source}:{line_number}",
+            f"{level}: {name}",
             message,
             line,
         )
