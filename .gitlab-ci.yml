@@ -366,15 +366,19 @@ build-documentation:
       set -e
 
     # ------------------------------------------------------------
-    # Collect failed targets
+    # Collect passed and failed targets
     # ------------------------------------------------------------
     - |
       failed_targets=()
+      passed_targets=()
+
       for target in "${targets[@]}"; do
-        # check if this target failed
-        if [[ ! -f "/duneci/modules/dune-fem-examples/build-cmake/demos/status/${target}.done" ]]; then
-          failed_targets+=("$target")
-        fi
+          status="/duneci/modules/dune-fem-examples/build-cmake/demos/status/${target}.done"
+          if [[ -f "$status" ]]; then
+              passed_targets+=("$target")
+          else
+              failed_targets+=("$target")
+          fi
       done
 
     # ------------------------------------------------------------
@@ -398,6 +402,7 @@ build-documentation:
         --nbdir doc/artifacts \
         --checkdir doc/checks \
         --targets "${targets[@]}" \
+        --failed-targets "${failed_targets[@]}"
         --junit notebook-verification.xml
       verification_status=$?
       set -e

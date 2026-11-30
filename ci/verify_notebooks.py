@@ -38,6 +38,10 @@ and included in the JUnit report. A target named "foo" corresponds to:
     <nbdir>/foo_nb.ipynb
 
 If --targets is omitted, all *_nb.ipynb files in the directory are checked.
+
+If --failed-targets are supplied, any target in that list is marked as
+having failed to be generated. Its existing notebook, if any, is not
+read or verified.
 """
 
 import argparse
@@ -338,7 +342,32 @@ def write_junit_report(path, results):
             if item["status"] == "fail"
         ]
 
-        if result["errors"]:
+        if result.get("generation_failed"):
+            testcase = ET.SubElement(
+                suite,
+                "testcase",
+                {
+                    "classname": "tutorial",
+                    "name": result["path"].name,
+                },
+            )
+
+            failure = ET.SubElement(
+                testcase,
+                "failure",
+                {"message": "notebook failed to be generated"},
+            )
+
+            failure.text = (
+                f"Target '{result['path'].name.removesuffix('_nb.ipynb')}' "
+                "failed during artifact generation. "
+                "See the CI job log for the build error."
+            )
+  
+            total += 1
+            failures += 1
+
+        elif result["errors"]:
             for error in result["errors"]:
                 testcase = ET.SubElement(
                     suite,
@@ -412,6 +441,9 @@ def get_notebooks(directory, targets):
 
     return sorted(directory.glob("*_nb.ipynb"))
 
+def target_from_notebook(path):
+    return path.name.removesuffix("_nb.ipynb")
+
 def main():
     parser = argparse.ArgumentParser(
         description="Verify selected outputs of executed notebooks."
@@ -450,6 +482,15 @@ def main():
     )
 
     parser.add_argument(
+        "--failed-targets",
+        nargs="*",
+        default=[],
+        help=(
+            "Tutorial targets to be marked as having failed to be generated"
+        ),
+    )
+
+    parser.add_argument(
         "--junit",
         type=Path,
         default=Path("notebook-verification.xml"),
@@ -458,7 +499,10 @@ def main():
 
     args = parser.parse_args()
 
+    # note that this will include the failed notebooks since their
+    # artifacts exist in the doc/artifacts folder
     notebooks = get_notebooks(args.nbdir, args.targets)
+    failed_targets = set(args.failed_targets or [])
 
     if not notebooks:
         print(f"No *_nb.ipynb files found in {args.nbdir}")
@@ -470,7 +514,20 @@ def main():
     all_results = []
 
     for notebook in notebooks:
-        if not notebook.is_file():
+        target = target_from_notebook(notebook)
+
+        if target in failed_targets:
+            result = {
+                "path": notebook,
+                "check_path": None,
+                "checks": [],
+                "new": [],
+                "removed": [],
+                "errors": [],
+                "failed": True,
+                "generation_failed": True,
+            }
+        elif not notebook.is_file():
             result = {
                 "path": notebook,
                 "check_path": None,
