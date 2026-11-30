@@ -22,7 +22,7 @@ PARALLEL="${DUNECI_PARALLEL:-6}"
 #
 DOC_ARTIFACT_URL="${DOC_ARTIFACT_URL:-https://gitlab.dune-project.org/api/v4/projects/1259/jobs/artifacts/main/download?job=generate-artifacts-and-cache}"
 
-WORKSPACE="/tmp/dune-fem-doc"
+WORKSPACE="/tmp/dune-fem-tutorial"
 
 echo "=========================================="
 echo "Running DUNE tutorial build"
@@ -179,7 +179,7 @@ docker exec \
 
 set -euo pipefail
 
-cd /tmp/dune-fem-doc
+cd /tmp/dune-fem-tutorial
 
 source /duneci/modules/dune-env/bin/activate
 
@@ -200,7 +200,7 @@ python -m ipykernel install \
 
 jupyter kernelspec list
 
-export DUNE_CONTROL_PATH="/duneci/modules:/tmp/dune-fem-doc"
+export DUNE_CONTROL_PATH="/duneci/modules:/tmp/dune-fem-tutorial"
 export DUNECI_PARALLEL="${PARALLEL}"
 
 export DUNE_CMAKE_FLAGS="-DCMAKE_CXX_FLAGS='-Wall -DNDEBUG -O3' -DCMAKE_VERBOSE_MAKEFILE:BOOL=ON -DDUNE_MAX_TEST_CORES=6 -DCMAKE_DISABLE_FIND_PACKAGE_LATEX=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_Alberta=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_Vc=TRUE -DCMAKE_DISABLE_DOCUMENTATION=TRUE"
@@ -211,27 +211,27 @@ export OMPI_MCA_mpi_yield_when_idle=1
 export OMPI_MCA_btl_base_warn_component_unused=0
 
 echo
-echo "=============================================="
-echo "Configuring dune-fem-tutorial and dune-fem-doc"
-echo "=============================================="
+echo "==================================================="
+echo "Configuring dune-fem-examples and dune-fem-tutorial"
+echo "==================================================="
 
 opts="/duneci/dune.opts"
 
 # The cached modules contain the previous build tree.  Rebuild
-# dune-fem-tutorial from its current sources.
-rm -rf /duneci/modules/dune-fem-tutorial/build-cmake
+# dune-fem-examples from its current sources.
+rm -rf /duneci/modules/dune-fem-examples/build-cmake
 
 "${DUNECONTROL}" \
     --opts="${opts}" \
-    --only=dune-fem-tutorial \
+    --only=dune-fem-examples \
     git pull
 
 "${DUNECONTROL}" \
     --opts="${opts}" \
-    --only=dune-fem-tutorial \
+    --only=dune-fem-examples \
     all
 
-# dune-fem-doc itself is the checkout copied from the host.
+# dune-fem-tutorial itself is the checkout copied from the host.
 rm -rf build-cmake
 
 "${DUNECONTROL}" \
@@ -250,7 +250,7 @@ if [[ ${#targets[@]} -eq 0 ]]; then
     exit 1
 fi
 
-STATUS_DIR="/duneci/modules/dune-fem-tutorial/build-cmake/demos/status"
+STATUS_DIR="/duneci/modules/dune-fem-examples/build-cmake/demos/status"
 
 mkdir -p "${STATUS_DIR}"
 
@@ -261,12 +261,18 @@ echo "=========================================="
 
 set +e
 
-cmake --build \
-      /duneci/modules/dune-fem-tutorial/build-cmake \
-      --parallel "${PARALLEL}" \
-      --target "${targets[@]}" -- -k
+# cmake --build \
+#       /duneci/modules/dune-fem-examples/build-cmake \
+#       --parallel "${PARALLEL}" \
+#       --target "${targets[@]}" -- -k
 
+pushd /duneci/modules/dune-fem-examples/build-cmake
+./buildTargets.sh \
+    --parallel "${PARALLEL}" \
+    --extra-makeflags="-k" \
+    "${targets[@]}"
 build_status=$?
+popd
 
 set -e
 
@@ -288,12 +294,12 @@ if [[ "${targets[0]}" == "tutorial" ]]; then
            "$tutorial_target" =~ ^[[:space:]]*# ]] && continue
 
         if [[ ! -f \
-            "/duneci/modules/dune-fem-tutorial/build-cmake/demos/status/${tutorial_target}.done" ]]
+            "/duneci/modules/dune-fem-examples/build-cmake/demos/status/${tutorial_target}.done" ]]
         then
             failed_targets+=("${tutorial_target}")
         fi
 
-    done < /duneci/modules/dune-fem-tutorial/demos/tutorial-targets.txt
+    done < /duneci/modules/dune-fem-examples/demos/tutorial-targets.txt
 
 else
 
@@ -318,7 +324,7 @@ echo "=========================================="
 set +e
 
 cmake --build \
-    /tmp/dune-fem-doc/build-cmake \
+    /tmp/dune-fem-tutorial/build-cmake \
     --target merge-tutorial
 
 merge_status=$?
@@ -353,7 +359,7 @@ echo "Merge exit status: ${merge_status}"
 
 echo
 echo "Artifacts available in:"
-echo "/tmp/dune-fem-doc/doc/artifacts"
+echo "/tmp/dune-fem-tutorial/doc/artifacts"
 
 
 if [[ ${build_status} -ne 0 ||
@@ -385,11 +391,11 @@ echo "=========================================="
 mkdir -p doc
 
 if docker exec "${CONTAINER_NAME}" \
-       test -d /tmp/dune-fem-doc/doc/artifacts
+       test -d /tmp/dune-fem-tutorial/doc/artifacts
 then
 
     docker exec "${CONTAINER_NAME}" \
-        tar -C /tmp/dune-fem-doc -cf - doc/artifacts \
+        tar -C /tmp/dune-fem-tutorial -cf - doc/artifacts \
         | tar -C . -xf -
 
     echo "Artifacts copied to ./doc/artifacts"

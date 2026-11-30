@@ -1,22 +1,22 @@
-# dune-fem-doc
+# dune-fem-tutorial
 
 This repository generates the tutorial webpages. The required notebooks and
 scripts are stored in `doc/artifacts`; they should be generated in the
-`dune-fem-tutorial` repository rather than edited here. See that repository
+`dune-fem-examples` repository rather than edited here. See that repository
 for details of the workflow.
 
 The high-level reStructuredText (`.rst`) files and Sphinx configuration are
 stored directly in `doc` and can be edited here.
 
 This module directly depends only on `dune-common`. After configuration,
-`make doc` generates the HTML pages. `dune-fem-tutorial` is an optional
+`make doc` generates the HTML pages. `dune-fem-examples` is an optional
 dependency, but it must be found during configuration to use new tutorial
 artifacts. If it is found, the `merge-tutorial` target is available and is
 run automatically when building `doc`. It merges the artifacts found in
-`dune-fem-tutorial` with the existing artifacts before building the webpages.
+`dune-fem-examples` with the existing artifacts before building the webpages.
 
 **Note:** Metadata is stripped after artifacts are copied from
-`dune-fem-tutorial` to `dune-fem-doc`, to reduce differences between newly
+`dune-fem-examples` to `dune-fem-tutorial`, to reduce differences between newly
 generated notebooks and their stored versions. This requires `nbstripout`
 to be available.
 
@@ -31,12 +31,12 @@ so that each week all notebooks are rebuild once.
 
 Start a new pipeline from the GitLab web interface:
 
-<https://gitlab.dune-project.org/dune-fem/dune-fem-doc/-/pipelines/new>
+<https://gitlab.dune-project.org/dune-fem/dune-fem-tutorial/-/pipelines/new>
 
 By default, the pipeline builds the full tutorial by running:
 
 ```sh
-cmake --build dune-fem-tutorial/build-cmake --target tutorial
+cmake --build dune-fem-examples/build-cmake --target tutorial
 ```
 
 It then collects the generated artifacts and pushes them to a new branch.
@@ -45,7 +45,7 @@ and configured to auto-merge when the project’s merge requirements are met.
 
 To build only specific targets there is a `manual-targets` drop down menu
 that allows to select multiple targets to build. This list is maintained
-separately from the `tutorial-targets.txt` list in `dune-fem-tutorial` and
+separately from the `tutorial-targets.txt` list in `dune-fem-examples` and
 does not contain all targets. To test targets added to
 `tutorial-targets.txt` but not available in the `manual-targets` drop down
 one can add additional targets as a space separated list by setting the
@@ -64,7 +64,7 @@ the current setup generates reproducible notebooks.
 ## Verifying notebooks
 
 In the CI output cells in notebook artifacts are checked against output
-form previous runs. This is explained in some detail in `dune-fem-tutorial`.
+form previous runs. This is explained in some detail in `dune-fem-examples`.
 A failed check will lead to a failure of the pipeline and if new artifacts
 were generated the resulting merge request will remain open for inspection.
 If the new output is to new ground truth, then the json files used to store
@@ -108,10 +108,10 @@ To now construct new artifacts for the `crystal` section run
 ```
 IMAGE=ubuntu:26.04 TARGETS=crystal ./runCI.sh
 ```
-within the root of your local cloned `dune-fem-doc` repository.  This will
+within the root of your local cloned `dune-fem-tutorial` repository.  This will
 
-1. copy the current state of the local `dune-fem-doc` repository (without the build directory)
-2. call pull in the container local `dune-fem-tutorial`
+1. copy the current state of the local `dune-fem-tutorial` repository (without the build directory)
+2. call pull in the container local `dune-fem-examples`
 3. repository (the other modules are not updated)
 4. build the artifacts for the targets provided (default is all artifacts if no TARGETS is set)
 5. generated artifacts are copied into `doc/artifacts` on the host

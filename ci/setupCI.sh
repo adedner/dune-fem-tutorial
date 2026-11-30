@@ -38,7 +38,7 @@ if docker inspect "${CONTAINER_NAME}" >/dev/null 2>&1; then
         echo "Reusing existing container: ${CONTAINER_NAME}"
         docker exec "${CONTAINER_NAME}" rm -rf /duneci/modules
         docker exec "${CONTAINER_NAME}" rm -rf /duneci/install/log
-        docker exec "${CONTAINER_NAME}" rm -rf /tmp/dune-fem-doc
+        docker exec "${CONTAINER_NAME}" rm -rf /tmp/dune-fem-tutorial
     fi
 else
     echo "Creating new container..."
@@ -51,20 +51,20 @@ else
 fi
 
 # Create workspace as the container's default user.
-WORKSPACE="/tmp/dune-fem-doc"
+WORKSPACE="/tmp/dune-fem-tutorial"
 docker exec "${CONTAINER_NAME}" mkdir -p "${WORKSPACE}"
 
 # Copy the local checkout into the container.
-echo "Copying dune-fem-doc checkout..."
+echo "Copying dune-fem-tutorial checkout..."
 
-tar -cf - . | docker exec -i "${CONTAINER_NAME}" tar -C /tmp/dune-fem-doc -xf -
+tar -cf - . | docker exec -i "${CONTAINER_NAME}" tar -C /tmp/dune-fem-tutorial -xf -
 
 # Initialize the environment and install Python requirements.
 docker exec -i "${CONTAINER_NAME}" bash -s <<'REMOTE' 2>&1 | tee setupCI.log
 set -euo pipefail
 trap 'echo "ERROR: Setup failed at line ${LINENO}"' ERR
 
-cd /tmp/dune-fem-doc
+cd /tmp/dune-fem-tutorial
 
 echo "Initializing DUNE CI environment..."
 source /duneci/bin/duneci-init-job
@@ -85,7 +85,7 @@ export PETSC_DIR="$(python -c 'import petsc4py; print(petsc4py.get_config()["PET
 test -f "${PETSC_DIR}/include/petsc.h"
 echo "PETSc headers found."
 
-export DUNE_CONTROL_PATH="/duneci/modules:/tmp/dune-fem-doc"
+export DUNE_CONTROL_PATH="/duneci/modules:/tmp/dune-fem-tutorial"
 export DUNECI_TEST_INSTALL=1
 
 export DUNE_CMAKE_FLAGS="-DCMAKE_CXX_FLAGS='-Wall -DNDEBUG -O3' -DCMAKE_VERBOSE_MAKEFILE:BOOL=ON -DDUNE_MAX_TEST_CORES=6 -DCMAKE_DISABLE_FIND_PACKAGE_LATEX=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_Alberta=TRUE -DCMAKE_DISABLE_FIND_PACKAGE_Vc=TRUE -DCMAKE_DISABLE_DOCUMENTATION=TRUE"
@@ -105,7 +105,7 @@ duneci-install-module https://gitlab.dune-project.org/extensions/dune-mmesh.git
 duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem.git
 duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-dg.git
 duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-vem.git
-duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-tutorial.git
+duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-examples.git
 
 echo
 echo "Python environment:"

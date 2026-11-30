@@ -218,7 +218,7 @@ build-documentation:
           duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem.git
           duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-dg.git
           duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-vem.git
-          duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-tutorial.git
+          duneci-install-module https://gitlab.dune-project.org/dune-fem/dune-fem-examples.git
       fi
 
     - pip list
@@ -287,16 +287,16 @@ build-documentation:
         targets=(tutorial)
       fi
 
-      # handle the 'tutorial' target - although dune-fem-tutorial can
+      # handle the 'tutorial' target - although dune-fem-examples can
       # handle this target the remaining CI script is simpler if we expand
       # the targets here:
       if [[ "${targets[0]}" == "tutorial" ]]; then
         # Expand "tutorial" into the concrete tutorial targets using
-        #    dune-fem-tutorial/demos/tutorial-targets.txt
+        #    dune-fem-examples/demos/tutorial-targets.txt
         # remove empty lines and comments
         mapfile -t targets < <(
           sed -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' \
-          /duneci/modules/dune-fem-tutorial/demos/tutorial-targets.txt
+          /duneci/modules/dune-fem-examples/demos/tutorial-targets.txt
         )
         # test 1/7th of the tutorial targets each day during the scheduled daily run
         if [[ "${CI_PIPELINE_SOURCE:-}" == "schedule" ]]; then
@@ -326,7 +326,7 @@ build-documentation:
       echo "Available CPUs: $(nproc)"
       echo "CPU quota: $(cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo 'unknown')"
       echo "Parallel jobs requested ${DUNECI_PARALLEL:-6}"
-      pushd /duneci/modules/dune-fem-tutorial/build-cmake
+      pushd /duneci/modules/dune-fem-examples/build-cmake
 
       # landlab is 300M quite a bit larger then other python packages # (scipy is 80M for example).
       # to reduce the modules folder uploaded as artifact, landlab is not
@@ -372,7 +372,7 @@ build-documentation:
       failed_targets=()
       for target in "${targets[@]}"; do
         # check if this target failed
-        if [[ ! -f "/duneci/modules/dune-fem-tutorial/build-cmake/demos/status/${target}.done" ]]; then
+        if [[ ! -f "/duneci/modules/dune-fem-examples/build-cmake/demos/status/${target}.done" ]]; then
           failed_targets+=("$target")
         fi
       done

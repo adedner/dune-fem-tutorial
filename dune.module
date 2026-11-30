@@ -1,7 +1,7 @@
-Module: dune-fem-doc
+Module: dune-fem-tutorial
 Version: 2.12-git
-Maintainer: a.s.dedner@warwick.ac.uk, nolte.mrtn@gmail.com
+Maintainer: a.s.dedner@warwick.ac.uk
 Whitespace-Hook: Yes
 Depends: dune-common (>= 2.12)
-Suggests: dune-fem-tutorial
+Suggests: dune-fem-examples
 Python-Requires: sphinx nbsphinx sphinx-autobuild sphinx_rtd_theme sphinxcontrib-bibtex

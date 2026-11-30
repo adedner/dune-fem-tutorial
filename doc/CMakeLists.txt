@@ -27,13 +27,13 @@ add_custom_target(stage-tutorial-artifacts
   VERBATIM
 )
 
-if (dune-fem-tutorial_FOUND)
+if (dune-fem-examples_FOUND)
 
-  set(TUTORIAL_ARTIFACTS_FILE "${dune-fem-tutorial_DIR}/tutorial-artifacts.txt")
+  set(TUTORIAL_ARTIFACTS_FILE "${dune-fem-examples_DIR}/tutorial-artifacts.txt")
   if(NOT EXISTS "${TUTORIAL_ARTIFACTS_FILE}")
     message(FATAL_ERROR
       "Tutorial artifact manifest not found: ${TUTORIAL_ARTIFACTS_FILE}. "
-      "Configure dune-fem-tutorial first.")
+      "Configure dune-fem-examples first.")
   endif()
 
   file(STRINGS "${TUTORIAL_ARTIFACTS_FILE}" TUTORIAL_ARTIFACTS)
@@ -58,7 +58,7 @@ if (dune-fem-tutorial_FOUND)
   add_custom_target(merge-tutorial
     COMMAND "${Python3_EXECUTABLE}"
             "${COPY_TUTORIAL_SCRIPT}"
-            --source "${dune-fem-tutorial_DIR}/demos"
+            --source "${dune-fem-examples_DIR}/demos"
             --destination "${TUTORIAL_ARTIFACTS_DIR}"
             ${TUTORIAL_ARTIFACTS}
     VERBATIM
@@ -66,12 +66,12 @@ if (dune-fem-tutorial_FOUND)
 
   # Populate doc/artifacts before staging its contents into bdir/doc
   # So with this line `make doc` automatically updates the artifacts from
-  # dune-fem-tutorial
+  # dune-fem-examples
   add_dependencies(stage-tutorial-artifacts merge-tutorial)
 else()
   message(WARNING
-    "dune-fem-tutorial_DIR is not set; configure dune-fem-doc with "
-    "the dune-fem-tutorial build directory if you want to copy artifacts")
+    "dune-fem-examples_DIR is not set; configure dune-fem-tutorial with "
+    "the dune-fem-examples build directory if you want to copy artifacts")
 endif()
 
 # Stage the artifacts before Sphinx reads the documentation.
