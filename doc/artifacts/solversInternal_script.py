@@ -185,7 +185,7 @@ scheme = galerkin( a==l, solver="cg", parameters=
 info = scheme.solve(target=u_h)
 try:
     from pprint import pprint as _pprint
-    pprint = lambda *args,**kwargs: _pprint(*args,**kwargs,width=200,compact=False)
+    pprint = lambda *args,**kwargs: _pprint(*args,**kwargs,width=200,compact=False, sort_dicts=True)
 except ImportError:
     pprint = print
 pprint(dune.fem.parameter.log())
