@@ -159,17 +159,31 @@ build-documentation:
       then
         echo "validating cached DUNE environment"
 
-      if unzip -t /tmp/dune-cached-artifacts.zip >/dev/null &&
-        unzip -q /tmp/dune-cached-artifacts.zip \
-              -d /tmp/dune-cached-artifacts &&
-        test -f /tmp/dune-cached-artifacts/duneci-modules.zip
-      then
-        echo "validating cached DUNE modules"
+        zip_test() {
+          python3 - "$1" <<'PY'
+      import sys
+      import zipfile
+      with zipfile.ZipFile(sys.argv[1]) as archive:
+        bad_member = archive.testzip()
+        if bad_member:
+            print(f"Corrupt ZIP member: {bad_member}", file=sys.stderr)
+            sys.exit(1)
+      PY
+        }
+        zip_extract() {
+          python3 -m zipfile -e "$1" "$2" >/dev/null
+        }
 
-        if unzip -t /tmp/dune-cached-artifacts/duneci-modules.zip >/dev/null &&
-           unzip -q /tmp/dune-cached-artifacts/duneci-modules.zip -d /duneci &&
-           test -x /duneci/modules/dune-env/bin/python
+        if zip_test /tmp/dune-cached-artifacts.zip &&
+           zip_extract /tmp/dune-cached-artifacts.zip /tmp/dune-cached-artifacts &&
+           test -f /tmp/dune-cached-artifacts/duneci-modules.zip
         then
+          echo "validating cached DUNE modules"
+
+          if zip_test /tmp/dune-cached-artifacts/duneci-modules.zip &&
+             zip_extract /tmp/dune-cached-artifacts/duneci-modules.zip /duneci &&
+             test -x /duneci/modules/dune-env/bin/python      
+          then
             source /duneci/modules/dune-env/bin/activate
 
             # check for dune-fem
@@ -516,7 +530,7 @@ build-documentation:
         pushd /duneci
         rm -rf modules/dune-env/.cache
         find modules -type d -name __pycache__ -prune -exec rm -rf {} +
-        zip -q -r "$CI_PROJECT_DIR/duneci-modules.zip" modules
+        python3 -m zipfile -c "$CI_PROJECT_DIR/duneci-modules.zip" modules
         popd
       fi
   
