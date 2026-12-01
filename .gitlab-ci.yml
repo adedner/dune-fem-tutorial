@@ -402,7 +402,7 @@ build-documentation:
         --nbdir doc/artifacts \
         --checkdir doc/checks \
         --targets "${targets[@]}" \
-        --failed-targets "${failed_targets[@]}"
+        --failed-targets "${failed_targets[@]}" \
         --junit notebook-verification.xml
       verification_status=$?
       set -e
