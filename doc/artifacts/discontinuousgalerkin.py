@@ -11,7 +11,7 @@
 #    pair: Spaces; DG Legendre
 #
 # So far we have been using Lagrange spaces of different order to solve our
-# PDE. In the following we show how to use Discontinuous Galerkin method to
+# PDEs. In the following we show how to use Discontinuous Galerkin method to
 # solve an advection dominated advection-diffusion problem:
 # \begin{align*}
 # -\varepsilon\triangle u + b\cdot\nabla u &= f
