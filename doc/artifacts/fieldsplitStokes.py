@@ -9,7 +9,7 @@
 #
 # .. index:: Solvers; Petsc fieldsplit
 #
-# # Stokes problem with fieldsplit preconditioner (PETSc)
+# # Stokes problem with a fieldsplit preconditioner (PETSc)
 #
 # Using the [Bercovier-Engelmann test case with analytical solution](https://numtourcfd.pages.math.cnrs.fr/doc/NumtourCFD/v1.0.1-alpha.2/applications/validation/bercovier-engelman.html) which was
 # originally published in <cite data-cite="BERCOVIER79"></cite>.
