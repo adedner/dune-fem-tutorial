@@ -80,15 +80,6 @@ np.random.seed(1234)
 u_h.as_numpy[:] = np.random.rand(space.size)
 u_h.plot(clim=[0,1], cbFormat="{x:.3g}")
 
-# %%
-from matplotlib import font_manager
-from matplotlib import font_manager
-props = font_manager.FontProperties(family=matplotlib.rcParams["font.family"])
-print(font_manager.findfont(props))
-print(matplotlib.rcParams["font.family"])
-print(matplotlib.ft2font.__freetype_version__)
-
-
 # %% [markdown]
 # .. tip:: changes to the numpy array `u_h.as_numpy` carries over to the discrete
 #    function `u_h`, just remember to make changes using `vecu_h[:]` to change the actual

@@ -7,8 +7,6 @@ from ufl import TestFunction, TrialFunction, SpatialCoordinate, FacetNormal, \
                 dx, ds, div, grad, dot, inner, exp, sin, conditional
 from dune.fem.operator import galerkin
 from dune.ufl import DirichletBC
-from matplotlib import font_manager
-from matplotlib import font_manager
 from scipy.sparse.linalg import cg
 from scipy.optimize import newton_krylov
 from scipy.sparse.linalg import LinearOperator,spilu
@@ -31,10 +29,6 @@ operator = galerkin([a - (bf+bg), DirichletBC(space,exact,2)])
 np.random.seed(1234)
 u_h.as_numpy[:] = np.random.rand(space.size)
 u_h.plot(clim=[0,1], cbFormat="{x:.3g}")
-props = font_manager.FontProperties(family=matplotlib.rcParams["font.family"])
-print(font_manager.findfont(props))
-print(matplotlib.rcParams["font.family"])
-print(matplotlib.ft2font.__freetype_version__)
 linOp = operator.linear()                  # linearized around 0
 linOp = operator.linear(assemble=False)    # empty (non valid) linear operator
 operator.jacobian(space.zero, linOp)       # linearized around zero
