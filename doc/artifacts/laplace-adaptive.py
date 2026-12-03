@@ -106,7 +106,7 @@ def setup():
 # of discrete functions to prolong. With this approach we obtain a good
 # initial guess for solving the problem on the refined grid.
 
-# %%
+# %% {"verification": ("global","equality")}
 uh, exact, laplace = setup()
 h1error = gridFunction(dot(grad(uh - exact), grad(uh - exact)))
 errorGlobal = []
@@ -168,7 +168,7 @@ tolerance = 0.05
 #
 # Let us solve over a loop (solve,estimate,mark) and plot the solutions side by side.
 
-# %%
+# %% {"verification": ("adaptive","equality")}
 h1error = gridFunction(dot(grad(uh - exact), grad(uh - exact)))
 fig = pyplot.figure(figsize=(10,10))
 count = 0
@@ -193,7 +193,8 @@ while True:
     errorVector    += [error]
     estimateVector += [eta]
     if count%3 == 2:
-        print(count, ": size=", uh.space.gridView.size(0), "estimate=", eta, "error=", error)
+        print(count, ": size=", uh.space.gridView.size(0),
+              f"estimate={eta:.6g}", f"error={error:.6g}")
     if eta < tolerance:
         break
 

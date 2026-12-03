@@ -1,0 +1,4 @@
+{
+  "adaptive": "2 : size= 38 estimate=0.862729 error=0.134309\n5 : size= 60 estimate=0.609372 error=0.0815341\n8 : size= 74 estimate=0.476718 error=0.0552155\n11 : size= 112 estimate=0.343116 error=0.0374119\n14 : size= 174 estimate=0.203133 error=0.0229939\n17 : size= 316 estimate=0.11428 error=0.0135513\n<Figure size 500x500 with 3 Axes>",
+  "global": "0 : size= 32 error= 0.18655122279356987\n1 : size= 68 error= 0.16034368267325258\n2 : size= 144 error= 0.12554948815618433\n3 : size= 296 error= 0.10825248980058112\n4 : size= 608 error= 0.08486347007942155\n5 : size= 1232 error= 0.07320710422512638\n6 : size= 2496 error= 0.05741715963338614\n7 : size= 5024 error= 0.04954133581605683\n8 : size= 10112 error= 0.03886429530585751\n9 : size= 20288 error= 0.03353671438408609\n"
+}
