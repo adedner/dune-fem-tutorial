@@ -83,6 +83,7 @@ build-documentation:
 
   variables:
     DUNECONTROL: "/duneci/bin/dunecontrol"
+    PIP_CACHE_PURGE: "0"
 
   before_script:
     - |
@@ -154,6 +155,13 @@ build-documentation:
 
       python3 -m venv --system-site-packages /duneci/dune-env
       source /duneci/dune-env/bin/activate
+
+      if [[ "${CI_PIPELINE_SOURCE:-}" == "schedule" &&
+          "${PIP_CACHE_PURGE:-0}" == "1" ]]
+      then
+        python -m pip cache purge
+      fi
+
       python -m pip install -vv \
         --index-url "https://gitlab.dune-project.org/api/v4/projects/1259/packages/pypi/simple" \
         --no-build-isolation --upgrade -r ci/reqCI.txt
@@ -597,7 +605,7 @@ generate-artifacts-and-cache:
       prefix: "pip-py314-ubuntu2604"
     paths:
       - .cache/pip/
-    policy: push
+    policy: pull-push
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
       variables:
