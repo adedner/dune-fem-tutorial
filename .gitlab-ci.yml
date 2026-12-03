@@ -88,8 +88,8 @@ build-documentation:
     - |
       echo "Pipeline source: $CI_PIPELINE_SOURCE"
     - source /duneci/bin/duneci-init-job
-    - python3 -m venv --system-site-packages /duneci/modules/dune-env
-    - source /duneci/modules/dune-env/bin/activate
+    - python3 -m venv --system-site-packages /duneci/dune-env
+    - source /duneci/dune-env/bin/activate
     - |
       python -m pip install -vv \
         --index-url "https://gitlab.dune-project.org/api/v4/projects/1259/packages/pypi/simple" \
@@ -122,6 +122,7 @@ build-documentation:
   tags: [duneci]
 
   variables:
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
     TARGETS: "" # empty TARGETS and empty manual-targets -> build full tutorial
     REBUILD_ENVIRONMENT: "0"
 
@@ -150,6 +151,16 @@ build-documentation:
     - |
       USING_CACHE=0
       echo "Trying cached DUNE environment"
+
+      python3 -m venv --system-site-packages /duneci/dune-env
+      source /duneci/dune-env/bin/activate
+      python -m pip install -vv \
+        --index-url "https://gitlab.dune-project.org/api/v4/projects/1259/packages/pypi/simple" \
+        --no-build-isolation --upgrade -r ci/reqCI.txt
+
+      export PETSC_DIR="$(python -c 'import petsc4py; print(petsc4py.get_config()["PETSC_DIR"])')"
+      test -f "${PETSC_DIR}/include/petsc.h"
+      echo "PETSc headers found."
 
       if [[ "${REBUILD_ENVIRONMENT:-0}" == "0" ]] &&
         curl --location --fail \
@@ -181,25 +192,30 @@ build-documentation:
           echo "validating cached DUNE modules"
 
           if zip_test /tmp/dune-cached-artifacts/duneci-modules.zip &&
-             zip_extract /tmp/dune-cached-artifacts/duneci-modules.zip /duneci &&
-             test -x /duneci/modules/dune-env/bin/python      
+             zip_extract /tmp/dune-cached-artifacts/duneci-modules.zip /duneci
           then
-            source /duneci/modules/dune-env/bin/activate
-
-            # check for dune-fem
-            if python -c "import dune.fem" &&
-               test -x "$DUNECONTROL"
+            # install python packages (editable) into the venv
+            pushd /duneci/modules
+            # TODO add a test here that dune-common/bin/dunecontrol actually exists
+            # it should if the artifact transfer worked - otherwise set USING_CACHE=0
+            if test -x "$DUNECONTROL" &&
+               "$DUNECONTROL" make install_python
             then
-              echo "Using cached DUNE environment"
-              USING_CACHE=1
-              export PETSC_DIR="$(python -c 'import petsc4py; print(petsc4py.get_config()["PETSC_DIR"])')"
-              test -f "${PETSC_DIR}/include/petsc.h"
-              echo "PETSc headers found."
-              if [[ "${CI_PIPELINE_SOURCE:-}" == "schedule" ]]; then
-                "$DUNECONTROL" git pull
-                "$DUNECONTROL" make
+              # check for dune-fem
+              if python -c "import dune.fem"
+              then
+                echo "Using cached DUNE environment"
+                USING_CACHE=1
+                export PETSC_DIR="$(python -c 'import petsc4py; print(petsc4py.get_config()["PETSC_DIR"])')"
+                test -f "${PETSC_DIR}/include/petsc.h"
+                echo "PETSc headers found."
+                if [[ "${CI_PIPELINE_SOURCE:-}" == "schedule" ]]; then
+                  "$DUNECONTROL" git pull
+                  "$DUNECONTROL" make
+                fi
               fi
             fi
+            popd
           fi
         fi
       fi
@@ -210,16 +226,6 @@ build-documentation:
 
           rm -rf /duneci/modules
           mkdir -p /duneci/modules
-
-          python3 -m venv --system-site-packages /duneci/modules/dune-env
-          source /duneci/modules/dune-env/bin/activate
-          python -m pip install -vv \
-            --index-url "https://gitlab.dune-project.org/api/v4/projects/1259/packages/pypi/simple" \
-            --no-build-isolation --upgrade -r ci/reqCI.txt
-
-          export PETSC_DIR="$(python -c 'import petsc4py; print(petsc4py.get_config()["PETSC_DIR"])')"
-          test -f "${PETSC_DIR}/include/petsc.h"
-          echo "PETSc headers found."
 
           duneci-install-module https://gitlab.dune-project.org/core/dune-common.git
           duneci-install-module https://gitlab.dune-project.org/core/dune-geometry.git
@@ -528,7 +534,6 @@ build-documentation:
       if [[ "${CI_PIPELINE_SOURCE:-}" == "schedule" ]]; then
         # cleanup modules folder for upload
         pushd /duneci
-        rm -rf modules/dune-env/.cache
         find modules -type d -name __pycache__ -prune -exec rm -rf {} +
         python3 -m zipfile -c "$CI_PROJECT_DIR/duneci-modules.zip" modules
         popd
@@ -551,6 +556,15 @@ build-documentation:
 
 generate-artifacts:
   extends: .generate-tutorial-artifacts
+  cache:
+    key:
+      files:
+        - ci/reqCI.txt
+      prefix: "pip-py314-ubuntu2604"
+    paths:
+      - .cache/pip/
+    policy: pull
+
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
       when: never
@@ -571,11 +585,20 @@ generate-artifacts:
 
 generate-artifacts-and-cache:
   extends: .generate-tutorial-artifacts
+  cache:
+    key:
+      files:
+        - ci/reqCI.txt
+      prefix: "pip-py314-ubuntu2604"
+    paths:
+      - .cache/pip/
+    policy: push
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
       variables:
         TARGETS: "tutorial"
     - when: never
+    
   artifacts:
     when: on_success
     access: all
