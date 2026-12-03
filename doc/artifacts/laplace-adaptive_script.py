@@ -96,7 +96,8 @@ while True:
     errorVector    += [error]
     estimateVector += [eta]
     if count%3 == 2:
-        print(count, ": size=", uh.space.gridView.size(0), "estimate=", eta, "error=", error)
+        print(count, ": size=", uh.space.gridView.size(0),
+              f"estimate={eta:.6g}", f"error={error:.6g}")
     if eta < tolerance:
         break
     fem.gridAdapt(marker, uh) # can also be a list or tuple of function to prolong/restrict
