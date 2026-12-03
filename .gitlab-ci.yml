@@ -531,11 +531,16 @@ build-documentation:
            "HEAD:${BRANCH}"
 
     - |
+      echo "Generate artifact file for dune modules..."
       if [[ "${CI_PIPELINE_SOURCE:-}" == "schedule" ]]; then
         # cleanup modules folder for upload
         pushd /duneci
         find modules -type d -name __pycache__ -prune -exec rm -rf {} +
         python3 -m zipfile -c "$CI_PROJECT_DIR/duneci-modules.zip" modules
+        echo "   file"
+        echo "   $CI_PROJECT_DIR/duneci-modules.zip" 
+        echo "   size"
+        ls -l $CI_PROJECT_DIR/duneci-modules.zip
         popd
       fi
   
