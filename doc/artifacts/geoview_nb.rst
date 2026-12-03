@@ -1,5 +1,8 @@
-As a first example lets rotate a cartesian grid to produce a diamond
-shape:
+``GeometryGridView`` examples
+=============================
+
+As a first example lets rotate an axis aligned Cartesian grid to produce
+a diamond shape:
 
 .. code:: ipython3
 
@@ -14,14 +17,6 @@ shape:
     transform = as_vector([ (x[0]+x[1])/sqrt(2), (-x[0]+x[1])*sqrt(2) ])
     diamond = gridFunction(transform,square,order=1,name="diamond")
     diamond = geometryGridView(diamond)
-
-
-.. parsed-literal::
-
-    ===========
-     NOT Using mpi4py
-     ===============
-
 
 .. code:: ipython3
 
@@ -44,7 +39,7 @@ In a second example we embed a 1D interval into 3D:
     spiral = geometryGridView(diamond)
 
 Note: currently plotting for 1d grids is not implemented spiral.plot()
-but we can plot some grid function, e.g., given by ufl expressions
+but we can plot some grid function or as shown here a ufl expression
 
 .. code:: ipython3
 
