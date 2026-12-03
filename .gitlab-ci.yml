@@ -438,6 +438,33 @@ build-documentation:
 
     - !reference [.documentation-checks, script]
 
+    - |
+      if [ "$build_status" -eq 0 ] \
+          && [ "${#failed_targets[@]}" -eq 0 ] \
+          && [ "$verification_status" -eq 0 ] \
+          && [ "$check_status" -eq 0 ]; then
+        automerge=(-o merge_request.auto_merge)
+        exit_status=0
+      else
+        automerge=()
+        exit_status=1
+      fi
+
+    - |
+      echo "Generate artifact file for dune modules..."
+      if [[ "${CI_PIPELINE_SOURCE:-}" == "schedule" && "$exit_status" -eq 0 ]]
+      then
+        # cleanup modules folder for upload
+        pushd /duneci
+        find modules -type d -name __pycache__ -prune -exec rm -rf {} +
+        python3 -m zipfile -c "$CI_PROJECT_DIR/duneci-modules.zip" modules
+        echo "   file"
+        echo "   $CI_PROJECT_DIR/duneci-modules.zip" 
+        echo "   size"
+        ls -l $CI_PROJECT_DIR/duneci-modules.zip
+        popd
+      fi
+
     # ------------------------------------------------------------
     # Commit only generated artifacts and updated check files
     # ------------------------------------------------------------
@@ -445,11 +472,7 @@ build-documentation:
     - |
       if git diff --cached --quiet; then
         echo "No artifact changes to commit."
-        if [ "$verification_status" -ne 0 ]; then
-          echo "Notebook verification failed."
-          exit 1
-        fi
-        exit 0
+        exit "$exit_status"
       fi      
 
     - | 
@@ -508,18 +531,6 @@ build-documentation:
       [View pipeline]($CI_PIPELINE_URL)"
 
     - |
-      if [ "$build_status" -eq 0 ] \
-          && [ "${#failed_targets[@]}" -eq 0 ] \
-          && [ "$verification_status" -eq 0 ] \
-          && [ "$check_status" -eq 0 ]; then
-        automerge=(-o merge_request.auto_merge)
-        exit_status=0
-      else
-        automerge=()
-        exit_status=1
-      fi
-
-    - |
       MR_DESCRIPTION_FOR_PUSH="${MR_DESCRIPTION//$'\n'/\\n}"
 
       printf 'verification_status=%q\n' "$verification_status"
@@ -538,20 +549,6 @@ build-documentation:
            "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" \
            "HEAD:${BRANCH}"
 
-    - |
-      echo "Generate artifact file for dune modules..."
-      if [[ "${CI_PIPELINE_SOURCE:-}" == "schedule" ]]; then
-        # cleanup modules folder for upload
-        pushd /duneci
-        find modules -type d -name __pycache__ -prune -exec rm -rf {} +
-        python3 -m zipfile -c "$CI_PROJECT_DIR/duneci-modules.zip" modules
-        echo "   file"
-        echo "   $CI_PROJECT_DIR/duneci-modules.zip" 
-        echo "   size"
-        ls -l $CI_PROJECT_DIR/duneci-modules.zip
-        popd
-      fi
-  
     - |
       if [ "${#failed_targets[@]}" -gt 0 ]; then
         echo "Failed tutorial targets: ${failed_targets[*]}"
@@ -593,7 +590,6 @@ generate-artifacts:
     paths:
       - notebook-verification.xml
       - sphinx-junit.xml
-      - duneci-modules.zip
     expire_in: 3 day
 
 generate-artifacts-and-cache:
